@@ -1,4 +1,4 @@
-![architecture](https://github.com/rain1017/memdb/tree/master/doc/images/architecture.png)
+![architecture](images/architecture.png)
 
 The chart above is a typical architecture of a memdb server cluster.
 
