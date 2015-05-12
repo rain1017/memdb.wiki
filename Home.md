@@ -1,4 +1,4 @@
-## Distributed transactional in memory database
+### Distributed transactional in memory database
 
 ### [Why MemDB?](https://github.com/rain1017/memdb/wiki/Why-MemDB)
 
