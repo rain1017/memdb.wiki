@@ -1,5 +1,3 @@
-## Prerequistics
-
 ### Node.js >= v0.10
 
 We assume you're already familiar with [node.js](http://nodejs.org/). 
