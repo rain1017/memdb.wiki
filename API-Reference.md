@@ -40,6 +40,7 @@ Start a memdb shard with in-process mode (server and client run in the same proc
     slave : {host : '127.0.0.1', port : 6379, db : 1},
 };
 ```
+ - `opts.collections` - {collName : config}, please refer to (collection config)[]
 
 ```js
 yield memdb.startServer({
@@ -178,6 +179,20 @@ collection of documents
 var coll = conn.collection(name);
 ```
 
+### collection config
+Collection config, it's passed to startServer opts on server start.
+
+```js
+{
+   indexes : [{
+        keys : [key1, key2],
+        unique : true,
+        valueIgnore : {        
+        }
+   }]
+}
+```
+
 #### coll.find(queryOrId[, fields][, opts]) -> document(s)
 Find documents based on query.
 
@@ -300,3 +315,18 @@ Find the document from cache (not acquiring async from other shards). This is ex
 ```js
 var resourceObj = yield coll.findCached(id);
 ```
+
+## mdbgoose
+The 'mongoose' for memdb.
+
+### Schema
+
+### Model
+
+## StandAlone Mode
+
+#### Command line options
+* --shard - shardId
+* --conf - path. Specify server config file path.
+
+#### memdb.json
