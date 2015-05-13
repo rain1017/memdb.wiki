@@ -11,3 +11,5 @@
 ### [Database Concepts](https://github.com/rain1017/memdb/wiki/Database-Concepts)
 
 ### [Samples](https://github.com/rain1017/memdb/tree/master/sample)
+
+### [API Reference](https://github.com/rain1017/memdb/wiki/API-Reference)
