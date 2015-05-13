@@ -181,7 +181,7 @@ var coll = conn.collection(name);
 #### coll.find(queryOrId[, fields][, opts]) -> document(s)
 Find documents based on query.
 
-* `query` - Query or id. Only field-value pair is supported in query, others operations (like sorting, comparing) are not supported. If you specify a query, make sure the fields used in the query is declared as index, query not using index is treated as error.
+* `queryOrId` - Query or id. Only field-value pair is supported in query, others operations (like sorting, comparing) are not supported. If you specify a query, make sure the fields used in the query is declared as index, query not using index is treated as error.
 ```js
 {field : value} 
 ```
@@ -206,7 +206,7 @@ Find documents based on query.
 * Returns: `document` for id, `[document]` for query
 
 Example:
-```
+```js
 var doc = yield coll.find(id);
 
 var doc = yield coll.find(id, 'field');
@@ -216,4 +216,87 @@ var doc = yield coll.find(id, {field : false});
 var doc = yield coll.find(id, null, {lock : true});
 
 var docs = yield coll.find({field : value});
+```
+
+#### coll.insert(docs) -> [doc._id]
+Insert documents to collection
+
+* `docs` - doc or [doc]. A doc._id will be generated if you don't specify one.
+* Returns: `[doc._id]`
+
+Example
+```js
+yield coll.insert({_id : 1, name : 'rain'});
+
+var ids = yield coll.insert([{name : 'rain'}, {name : 'snow'}]);
+```
+
+#### coll.update(queryOrId, modifier, opts) -> count
+Update document
+
+* `queryOrId` - Refer to [coll.find]()
+* `modifier` - Modifiers
+ - doc - replace with the new doc
+ - `modifier.$set` - set the specified fields
+ - `modifier.$unset` - remove the specified fields
+ - `modifier.$inc` - inc a field by value, create one if not exists
+ - `modifier.$push` - push a item into array, create new array if not exists
+ - `modifier.$addToSet` - push a item into array if not duplicate
+ - `modifier.$pop` - pop a item from array
+ - `modifier.$pull` - pull a item from array by value
+```js
+yield coll.update(query, doc);
+
+yield coll.update(query, {$set : {field : value}});
+
+yield coll.update(query, {$unset : {field : true}});
+
+yield coll.update(query, {$inc : {field : 5});
+
+yield coll.update(query, {$push : {field : item}});
+
+yield coll.update(query, {$addToSet : {field : item}});
+
+yield coll.update(query, {$pop : {field : true}});
+
+yield coll.update(query, {$pull : {field : value}});
+```
+
+* `opts` - Options
+ - `opts.upsert` - Insert if not exists, update if exists
+```
+yield coll.update(query, doc, {upsert : true});
+```
+* Returns: count of updated
+
+#### coll.remove(queryOrId) -> count
+Remove documents
+
+* `queryOrId` - Refer to [coll.find]()
+* Returns: count of removed
+
+```js
+yield coll.remove(query);
+```
+
+#### coll.findOne(queryOrId[, fields][, opts]) -> document
+Equals to (yield coll.find(queryOrId, fields, opts))[0];
+
+#### coll.findById(id[, fields][, opts]) -> document
+Equals to coll.find(id, fields, opts);
+
+#### coll.findLocked(queryOrId[, fields][, opts]) -> document(s)
+Equals to coll.find(queryOrId, fields, {lock : true});
+
+#### coll.findOneLocked(queryOrId[, fields][, opts]) -> document
+Equals to (yield coll.find(queryOrId, fields, {lock : true}))[0];
+
+#### coll.findByIdLocked(id[, fields][, opts]) -> document
+Equals to coll.find(id, fields, {lock : true});
+
+#### coll.findCached(id) -> document
+Find the document from cache (not acquiring async from other shards). This is extremely fast, but the returned document may not up to date. This is useful when you want to store some large immutable objects in memdb. Use it only for readonly find, DO NOT modify the returned document.
+
+```js
+var resourceObj = yield coll.findCached(id);
 ```
