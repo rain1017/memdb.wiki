@@ -2,6 +2,8 @@
 
 ### [Why MemDB?](https://github.com/rain1017/memdb/wiki/Why-MemDB)
 
+### [Quick Start](https://github.com/rain1017/memdb/wiki/Quick-Start)
+
 ### [Prerequisites](https://github.com/rain1017/memdb/wiki/Prerequisites)
 
 ### [System Architecture](https://github.com/rain1017/memdb/wiki/System-Architecture)
