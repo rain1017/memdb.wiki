@@ -8,9 +8,9 @@
 
 __Comparison with other databases__
 
-Database | Performance      | Horizontally Scalable | Transaction Support | Data Structure  | High Availability
----------|------------------|-----------------------|---------------------|-----------------|------------------
-MySQL    | Medium (Disk I/O)| No                    | Yes (with InnoDB)   | Row based       | Yes
-MongoDB  | Medium (Disk I/O)| Yes                   | No (except some basic atomic modifier) | Object (BSON)   | Yes
-Redis    | High (In Memory) | Yes                   | No (.multi can do some 'transaction like' thing) | Very Elemental  | Yes
-MemDB    | High (In Memory) | Yes                   | Yes                 | Object (JSON)   | Yes
+Database | Performance      | Horizontally Scalable | Transaction Support | Data Structure  
+---------|------------------|-----------------------|---------------------|-----------------
+MySQL    | Medium (Disk I/O)| No                    | __Yes (InnoDB)__   | Row based       
+MongoDB  | Medium (Disk I/O)| __Yes__                   | No  (except some basic atomic modifier) | __Object(BSON)__   
+Redis    | __High (Memory)__ | __Yes__                   | No  (.multi can do some 'transaction like' thing) | Very Elemental  
+__MemDB__    | __High (Memory)__ | __Yes__                   | __Yes__                 | __Object(JSON)__   
