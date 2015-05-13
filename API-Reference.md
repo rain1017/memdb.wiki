@@ -130,9 +130,6 @@ Close connection
 yield conn.close();
 ```
 
-## Collection
-collection of documents
-
 ## AutoConnection
 autoConnection to memdb server
 ```js
@@ -173,4 +170,50 @@ Close autoConnection
 
 ```js
 yield autoconn.close();
+```
+
+## Collection
+collection of documents
+```
+var coll = conn.collection(name);
+```
+
+#### coll.find(queryOrId[, fields][, opts]) -> document(s)
+Find documents based on query.
+
+* `query` - Query or id. Only field-value pair is supported in query, others operations (like sorting, comparing) are not supported. If you specify a query, make sure the fields used in the query is declared as index, query not using index is treated as error.
+```js
+{field : value} 
+```
+
+* `fields` - fields to return
+```js
+'field1 field2' // return field1 and field2
+{key : true} // return key only
+{key : false} // exclude key only
+```
+
+* `opts` - Find options
+ - `opts.lock` - true/false. Lock the returned documents. This is extremely useful when you will do updates based on the value of document just 'find'. You can call `coll.findLocked` to do the same thing.
+ - `opts.limit` - number. Limit number of returned documents.
+```js
+{
+    lock : true;
+    limit : 10;
+}
+```
+
+* Returns: `document` for id, `[document]` for query
+
+Example:
+```
+var doc = yield coll.find(id);
+
+var doc = yield coll.find(id, 'field');
+
+var doc = yield coll.find(id, {field : false});
+
+var doc = yield coll.find(id, null, {lock : true});
+
+var docs = yield coll.find({field : value});
 ```
