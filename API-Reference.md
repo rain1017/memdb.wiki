@@ -214,33 +214,48 @@ yield autoconn.close();
 var coll = conn.collection(name); //Sync API
 ```
 
-### collection config
-Collection config, it's passed to startServer opts on server start.
+### Collection config
+Config for each collection, such as index information. Collection config is passed to startServer opts on server start.
 
+* `indexes` - [index, index]
+ - `index.keys` - [key]. fields to index, you can specify compound index.
+ - `index.unique` - true/false. Unique constraint for the index. 
+ - `index.valueIgnore - {key : [value]}. Values that exclude from index. [Explanation](Database-Concepts#query-and-index).
+
+Example
 ```js
 {
-   indexes : [{
-        keys : [key1, key2],
-        unique : true,
-        valueIgnore : {        
+    "indexes" : [
+        {
+            "keys" : ["areaId"],
+            "unique" : false,
+            "valueIgnore" : {
+                "areaId" : ["", -1, null]
+            }
+        },
+        {
+            "keys" : ["deviceType", "deviceId"], //A compound index
+            "unique" : true
         }
-   }]
+    ]
 }
 ```
 
 #### coll.find(queryOrId[, fields][, opts]) -> document(s)
 Find documents based on query.
 
-* `queryOrId` - Query or id. Only field-value pair is supported in query, others operations (like sorting, comparing) are not supported. If you specify a query, make sure the fields used in the query is declared as index, query not using index is treated as error.
+* `queryOrId` - Query or id. Only field-value pair is supported in query, others operations (like sorting, comparing) are not supported. If you specify a query, make sure the field combination used in the query is declared as index, query not using index is treated as error.
 ```js
-{field : value} 
+{_id : 1}; //OK!
+{name : 'rain', age : 30}; //OK only if 'name' and 'age' is declared as compound index
+{age : {$gte : 30}}; //Error! not supported
 ```
 
 * `fields` - fields to return
 ```js
 'field1 field2' // return field1 and field2
-{key : true} // return key only
-{key : false} // exclude key only
+{key : true} // include key
+{key : false} // exclude key
 ```
 
 * `opts` - Find options
@@ -248,8 +263,8 @@ Find documents based on query.
  - `opts.limit` - number. Limit number of returned documents.
 ```js
 {
-    lock : true;
-    limit : 10;
+    lock : true,
+    limit : 10,
 }
 ```
 
@@ -284,7 +299,7 @@ var ids = yield coll.insert([{name : 'rain'}, {name : 'snow'}]);
 #### coll.update(queryOrId, modifier, opts) -> count
 Update document
 
-* `queryOrId` - Refer to [coll.find]()
+* `queryOrId` - Refer to [coll.find](#collfindqueryorid-fields-opts---documents)
 * `modifier` - Modifiers
  - doc - replace with the new doc
  - `modifier.$set` - set the specified fields
@@ -296,19 +311,12 @@ Update document
  - `modifier.$pull` - pull a item from array by value
 ```js
 yield coll.update(query, doc);
-
 yield coll.update(query, {$set : {field : value}});
-
 yield coll.update(query, {$unset : {field : true}});
-
 yield coll.update(query, {$inc : {field : 5});
-
 yield coll.update(query, {$push : {field : item}});
-
 yield coll.update(query, {$addToSet : {field : item}});
-
 yield coll.update(query, {$pop : {field : true}});
-
 yield coll.update(query, {$pull : {field : value}});
 ```
 
@@ -319,10 +327,12 @@ yield coll.update(query, doc, {upsert : true});
 ```
 * Returns: count of updated
 
+__NOTE__: DO NOT put large array in a document, which will slow down performance.
+
 #### coll.remove(queryOrId) -> count
 Remove documents
 
-* `queryOrId` - Refer to [coll.find]()
+* `queryOrId` - Refer to [coll.find](#collfindqueryorid-fields-opts---documents)
 * Returns: count of removed
 
 ```js
@@ -330,22 +340,22 @@ yield coll.remove(query);
 ```
 
 #### coll.findOne(queryOrId[, fields][, opts]) -> document
-Equals to (yield coll.find(queryOrId, fields, opts))[0];
+Equals to (yield [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, opts))[0];
 
 #### coll.findById(id[, fields][, opts]) -> document
-Equals to coll.find(id, fields, opts);
+Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(id, fields, opts);
 
 #### coll.findLocked(queryOrId[, fields][, opts]) -> document(s)
-Equals to coll.find(queryOrId, fields, {lock : true});
+Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, {lock : true});
 
 #### coll.findOneLocked(queryOrId[, fields][, opts]) -> document
-Equals to (yield coll.find(queryOrId, fields, {lock : true}))[0];
+Equals to (yield [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, {lock : true}))[0];
 
 #### coll.findByIdLocked(id[, fields][, opts]) -> document
-Equals to coll.find(id, fields, {lock : true});
+Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(id, fields, {lock : true});
 
 #### coll.findCached(id) -> document
-Find the document from cache (not acquiring async from other shards). This is extremely fast, but the returned document may not up to date. This is useful when you want to store some large immutable objects in memdb. Use it only for readonly find, DO NOT modify the returned document.
+Find the document from cache (not acquiring async from other shards). Extremely fast, but the returned document may not up to date. This is useful when you want to store some large immutable objects in memdb. Use it only for readonly find, DO NOT modify the returned document.
 
 ```js
 var resourceObj = yield coll.findCached(id);
@@ -363,7 +373,7 @@ var mdbgoose = require('memdb').goose;
 ### API Changes
 
 #### Bluebird Promisified API
-Mongoose doesn't support bluebird promise, so we wrap each API suffixed by 'Async' which return a bluebird promise, as below.
+Mongoose doesn't support [bluebird promise](https://github.com/petkaantonov/bluebird), so we wrap each API suffixed by 'Async' which return a bluebird promise, as below.
 ```js
 yield doc = Model.findAsync(id);
 yield doc.saveAsync();
@@ -379,22 +389,28 @@ Model.find(id, function(err, ret){
 Specify the target server, you must call connect before start any transaction.
 
 * `opts` - connect opts. Connect to in-process server if opts is not specified, otherwise connect to standalone server.
+
 ```js
-{
-    host : '127.0.0.1',
-    port : 3000,
-}
+// In-process server
+yield mdbgoose.connectAsync();
+// Standalone server
+yield mdbgoose.connectAsync({host : '127.0.0.1', port : 3000});
 ```
 
 #### mdbgoose.disconnect()
 Disconnect from memdb server
 
+```js
+yield mdbgoose.disconnectAsync();
+```
+
 #### mdbgoose.transaction(func) -> result
-Please refer to [autoconn.transaction]()
+Execute func in a transaction, please refer to [autoconn.transaction](#autoconntransactionfunc---result)
 
 ```js
 yield mdbgoose.transactionAsync(P.coroutine(function*(){
-    //transaction guarded code here
+    var doc = yield Model.findAsync(...);
+    yield doc.saveAsync();
 }));
 ```
 
@@ -408,25 +424,25 @@ yield memdb.startServer(config);
 ```
 
 #### Model.find
-Please refer to [coll.find]()
+Please refer to [coll.find](#collfindqueryorid-fields-opts---documents)
 
 #### Model.findOne
-Please refer to [coll.findOne]()
+Please refer to [coll.findOne](#collfindonequeryorid-fields-opts---document)
 
 #### Model.findById
-Please refer to [coll.findById]()
+Please refer to [coll.findById](#collfindbyidid-fields-opts---document)
 
 #### Model.findLocked
-Please refer to [coll.findLocked]()
+Please refer to [coll.findLocked](#collfindlockedqueryorid-fields-opts---documents)
 
 #### Model.findOneLocked
-Please refer to [coll.findOneLocked]()
+Please refer to [coll.findOneLocked](#collfindonelockedqueryorid-fields-opts---document)
 
 #### Model.findByIdLocked
-Please refer to [coll.findByIdLocked]()
+Please refer to [coll.findByIdLocked](#collfindbyidlockedid-fields-opts---document)
 
 #### Model.findCached
-Please refer to [coll.findCached]()
+Please refer to [coll.findCached](#collfindcachedid---document)
 
 #### The following API is removed
 * findByIdAndRemove
