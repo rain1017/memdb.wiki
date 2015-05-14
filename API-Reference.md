@@ -22,25 +22,37 @@ var memdb = require('memdb');
 ```
 
 #### memdb.startServer(opts)
-Start a memdb shard with [in-process](Database-Concepts#in-process-mode) mode
+Start a memdb shard with [in-process mode](Database-Concepts#in-process-mode)
 
 * `opts` - configuration for the shard
+ - `opts.shard` - shardId. Must unique and immutable for each shard
+ - `opts.backend` - Backend persistent storage
 ```js
 {
-    //shard Id (Must unique and immutable for each shard)
-    shard : 's1',
-    // Center backend storage, must be same for all shards
-    backend : {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'},
-    // Center redis used for backendLock, must be same for all shards
-    redis : {host : '127.0.0.1', port : 6379},
-    // Redis data replication (for current shard)
-    slave : {host : '127.0.0.1', port : 6379, db : 1},
-};
+    engine : 'mongodb', // Currently only support mongodb
+    url : 'mongodb://localhost/memdb-test', // mongodb connect string
+    options : {...} // mongodb connect options
+}
 ```
- - `opts.collections` - {collName : config}, please refer to (collection config)[]
+ - `opts.redis` - Center redis used for locking/event, must be same for all shards
+```js
+{host : '127.0.0.1', port : 6379, db : 0}
+```
+ - `opts.slave` - Redis replica for current shard
+```js
+{host : '127.0.0.1', port : 6379, db : 1}
+```
+ - `opts.collections`(Optional) - `{collectionName : config}`. Please refer to (collection config)[#collection-config]
+ - `opts.persistentInterval`(Optional) - number in ms. Interval for persistent changes to backend storage
+ - `opts.backendLockRetryInterval`(Optional) - number in ms. Retry interval for shard request a doc which currently owned by other shards. Recommend 50ms for <=32 shards, 100ms for 32-128 shards, 200ms for >=128 shards
+ - `opts.disableSlave`(Optional) - true/false. Disable redis replica, DO NOT turn on this in production.
 
 ```js
 yield memdb.startServer({
+    shard : 's1',
+    backend : {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'},
+    redis : {host : '127.0.0.1', port : 6379},
+    slave : {host : '127.0.0.1', port : 6379, db : 1},
 });
 ```
 
