@@ -318,6 +318,32 @@ var resourceObj = yield coll.findCached(id);
 
 ## mdbgoose
 The 'mongoose' for memdb.
+```js
+var mdbgoose = require('memdb').goose;
+```
+
+#### mdbgooose.connect(opts)
+Specify the target server, you must call connect before start any transaction.
+
+* `opts` - connect opts. Left undefined if connect to in-process server, otherwise connect to standalone server.
+```js
+{
+    host : '127.0.0.1',
+    port : 3000,
+}
+```
+
+#### mdbgoose.transaction(func) -> result
+Please refer to [autoconn.transaction]()
+
+#### mdbgoose.genCollectionConfig() -> collectionsConfig (sync)
+Parse memdb collections config from mdbgoose schema. This is useful when you want to define indexes in schema.
+
+```js
+var config = {...};
+config.collections = mdbgoose.genCollectionConfig();
+yield memdb.startServer(config);
+```
 
 ### Schema
 
