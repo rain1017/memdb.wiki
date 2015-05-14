@@ -24,9 +24,8 @@ var memdb = require('memdb');
 #### memdb.startServer(opts)
 Start a memdb shard with [in-process mode](Database-Concepts#in-process-mode)
 
-* `opts` - configuration for the shard
- - `opts.shard` - shardId. Must unique and immutable for each shard
- - `opts.backend` - Backend persistent storage
+* `opts.shard` - shardId. Must unique and immutable for each shard
+* `opts.backend` - Backend persistent storage
 ```js
 {
     engine : 'mongodb', // Currently only support mongodb
@@ -34,19 +33,20 @@ Start a memdb shard with [in-process mode](Database-Concepts#in-process-mode)
     options : {...} // mongodb connect options
 }
 ```
- - `opts.redis` - Center redis used for locking/event, must be same for all shards
+* `opts.redis` - Center redis used for locking/event, must be same for all shards
 ```js
 {host : '127.0.0.1', port : 6379, db : 0}
 ```
- - `opts.slave` - Redis replica for current shard
+* `opts.slave` - Redis replica for current shard
 ```js
 {host : '127.0.0.1', port : 6379, db : 1}
 ```
- - `opts.collections`(Optional) - `{collectionName : config}`. Please refer to (collection config)[#collection-config]
- - `opts.persistentInterval`(Optional) - number in ms. Interval for persistent changes to backend storage
- - `opts.backendLockRetryInterval`(Optional) - number in ms. Retry interval for shard request a doc which currently owned by other shards. Recommend 50ms for <=32 shards, 100ms for 32-128 shards, 200ms for >=128 shards
- - `opts.disableSlave`(Optional) - true/false. Disable redis replica, DO NOT turn on this in production.
+* `opts.collections`(Optional) - `{collectionName : config}`. Please refer to [collection config](#collection-config)
+* `opts.persistentInterval`(Optional) - number in ms. Interval for persistent changes to backend storage
+* `opts.backendLockRetryInterval`(Optional) - number in ms. Retry interval for shard request a doc which currently owned by other shards. Recommend 50ms for <=32 shards, 100ms for 32-128 shards, 200ms for >=128 shards
+* `opts.disableSlave`(Optional) - true/false. Disable redis replica, DO NOT turn on this in production.
 
+Example
 ```js
 yield memdb.startServer({
     shard : 's1',
@@ -66,7 +66,7 @@ yield memdb.stopServer();
 #### memdb.connect([opts]) -> connection
 Connect to memdb server
 
-* `opts` (Optional) - If opts is not specified, connect to in-process server, otherwise connect to standalone server
+* `opts` (Optional) - Connect to in-process server If opts is not specified, otherwise connect to standalone server
 ```js
 { 
    host : '127.0.0.1',
@@ -75,14 +75,18 @@ Connect to memdb server
 ```
 * Returns: `connection`
 
+Example
 ```js
-var conn = yield memdb.connect(opts);
+// Connect to in-process server
+var conn = yield memdb.connect();
+// Connect to standalone server
+var conn = yield memdb.connect({host : '127.0.0.1', port : 3000});
 ```
 
 #### memdb.autoConnect(opts) -> autoConnection
 Get autoConnection to memdb server
 
-* `opts` (Optional) - If opts is not specified, connect to in-process server, otherwise connect to standalone server
+* `opts` (Optional) - Connect to in-process server If opts is not specified, otherwise connect to standalone server
 ```js
 { 
    host : '127.0.0.1',
@@ -91,12 +95,16 @@ Get autoConnection to memdb server
 ```
 * Returns: `autoConnection`
 
+Example
 ```js
-var autoconn = yield memdb.autoConnect(opts);
+// Connect to in-process server
+var autoconn = yield memdb.autoConnect();
+// Connect to standalone server
+var autoconn = yield memdb.autoConnect({host : '127.0.0.1', port : 3000});
 ```
 
 #### memdb.goose -> mdbgoose (sync)
-Get mdbgoose instance
+Get [mdbgoose](#mdbgoose) instance
 
 * Returns: `mdbgoose`
 ```js
@@ -104,13 +112,13 @@ var mdbgoose = memdb.goose;
 ```
 
 ## Connection
-connection to memdb server
+[connection](Database-Concepts#connection) to memdb server
 ```js
 var conn = yield memdb.connect();
 ```
 
 #### conn.collection(name) -> collection (sync)
-Get one collection
+Get [collection](Database-Concepts#collection) by name
 
 * `name` - Collection name
 * Returns: `collection`
@@ -141,13 +149,13 @@ yield conn.close();
 ```
 
 ## AutoConnection
-autoConnection to memdb server
+[autoConnection](Database-Concepts#autoconnection) to memdb server
 ```js
 var autoconn = memdb.autoConnect();
 ```
 
 #### autoconn.collection(name) -> collection (sync)
-Get one collection
+Get [collection](Database-Concepts#collection) by name
 
 * `name` - collection name
 ```js
@@ -155,24 +163,42 @@ var collection = yield autoconn.collection('player');
 ```
 
 #### autoconn.transaction(func) -> result
-Execute func in a transaction, auto commit on success or rollback on error
-The code inside func must domain safe
+Execute func in a [transaction](Database-Concepts#concurrencylockingtransaction), auto commit on success or rollback on error.
+
+The code inside func must be (domain)[https://nodejs.org/api/domain.html] safe.
 
 * `func` - The function to execute, it must return a promise
-* Returns - return which func returns
+* Returns: return whatever func returns
 
+Generator style
 ```js
-try
-{
-    var ret = yield autoconn.transaction(Promise.coroutine(function*(){
+try{
+    var player = yield autoconn.transaction(Promise.coroutine(function*(){
         // Make queries here
         yield autoconn.collection('player').insert({_id : 1, name : 'rain'});
-        yield autoconn.collection('player').find(1);
+        return yield autoconn.collection('player').find(1);
     }));
 }
 catch(err){
-    // Handle error
+    // Handle Error
 }
+```
+
+Promise style
+```js
+return autoconn.transaction(function(){
+    return Promise.try(function(){
+        return autoconn.collection('player').insert({_id : 1, name : 'rain'});
+    })
+    .then(function(){
+        return autoconn.collection('player').find(1);
+    });
+})
+.then(function(ret){
+    // ret is player
+}, function(err){
+    // Handle error
+});
 ```
 
 #### autoconn.close()
@@ -183,9 +209,9 @@ yield autoconn.close();
 ```
 
 ## Collection
-collection of documents
+[Collection](Database-Concepts#collection) of documents
 ```
-var coll = conn.collection(name);
+var coll = conn.collection(name); //Sync API
 ```
 
 ### collection config
@@ -352,7 +378,7 @@ Model.find(id, function(err, ret){
 #### mdbgooose.connect(opts)
 Specify the target server, you must call connect before start any transaction.
 
-* `opts` - connect opts. Left undefined if connect to in-process server, otherwise connect to standalone server.
+* `opts` - connect opts. Connect to in-process server if opts is not specified, otherwise connect to standalone server.
 ```js
 {
     host : '127.0.0.1',
