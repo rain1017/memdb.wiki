@@ -8,7 +8,7 @@
 
 ### A Quick Sample
 
-```
+```js
 var memdb = require('memdb');
 var P = require('bluebird');
 
