@@ -322,7 +322,20 @@ The 'mongoose' for memdb.
 var mdbgoose = require('memdb').goose;
 ```
 
-#### mdbgooose.connect(opts)
+### API rule for mdbgoose
+In mdbgoose, all async API has a suffix of 'Async', which return a promise.
+```js
+yield doc = Model.findAsync(id);
+```
+
+DO NOT use the old callback style
+```js
+Model.find(id, function(err, ret){ 
+    // Bad Practise
+});
+```
+
+#### mdbgooose.connectAsync(opts)
 Specify the target server, you must call connect before start any transaction.
 
 * `opts` - connect opts. Left undefined if connect to in-process server, otherwise connect to standalone server.
@@ -333,7 +346,7 @@ Specify the target server, you must call connect before start any transaction.
 }
 ```
 
-#### mdbgoose.transaction(func) -> result
+#### mdbgoose.transactionAsync(func) -> result
 Please refer to [autoconn.transaction]()
 
 #### mdbgoose.genCollectionConfig() -> collectionsConfig (sync)
