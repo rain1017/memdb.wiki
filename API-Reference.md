@@ -1,7 +1,5 @@
-## Common
-
-### API Calling Rule
-__Unless explicitly stated, all API is async and returns a promise__
+### API Convention
+__Unless explicitly stated, all API is async and returns a [bluebird](https://github.com/petkaantonov/bluebird) promise__
 
 You can use generator on node v0.12+ with --harmony option
 ```js
@@ -19,13 +17,12 @@ var conn = memdb.connect(); //DO NOT DO THIS!
 ```
 
 ## memdb
-Index library of memdb
 ```js
 var memdb = require('memdb');
 ```
 
 #### memdb.startServer(opts)
-Start a memdb shard with in-process mode (server and client run in the same process)
+Start a memdb shard with [in-process](Database-Concepts#in-process-mode) mode
 
 * `opts` - configuration for the shard
 ```js
