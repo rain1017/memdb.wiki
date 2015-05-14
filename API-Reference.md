@@ -220,7 +220,7 @@ Config for each collection, such as index information. Collection config is pass
 * `indexes` - [index, index]
  - `index.keys` - [key]. fields to index, you can specify compound index.
  - `index.unique` - true/false. Unique constraint for the index. 
- - `index.valueIgnore - {key : [value]}. Values that exclude from index. [Explanation](Database-Concepts#query-and-index).
+ - `index.valueIgnore` - {key : [value]}. Values that exclude from index. [Explanation](Database-Concepts#query-and-index).
 
 Example
 ```js
@@ -311,18 +311,25 @@ Update document
  - `modifier.$pull` - pull a item from array by value
 ```js
 yield coll.update(query, doc);
+
 yield coll.update(query, {$set : {field : value}});
+
 yield coll.update(query, {$unset : {field : true}});
+
 yield coll.update(query, {$inc : {field : 5});
+
 yield coll.update(query, {$push : {field : item}});
+
 yield coll.update(query, {$addToSet : {field : item}});
+
 yield coll.update(query, {$pop : {field : true}});
+
 yield coll.update(query, {$pull : {field : value}});
 ```
 
 * `opts` - Options
  - `opts.upsert` - Insert if not exists, update if exists
-```
+```js
 yield coll.update(query, doc, {upsert : true});
 ```
 * Returns: count of updated
@@ -501,11 +508,87 @@ The API you can use is below, original mongoose API is renamed with 'Mongo' suff
 * Model.findOne -> Model.findOneMongo
 * Model.findById -> Model.findByIdMongo
 
-
 ## StandAlone Mode
+Start memdb server in [Standalone mode](Database-Concepts#standalone-mode)
+```
+node app/server.js --shard=s1 --conf=./memdb.json
+```
 
-#### Command line options
-* --shard - shardId
-* --conf - path. Specify server config file path.
+#### Command line arguments
+* `--shard`(required) - shardId to start
+* `--conf` - path. Specify config file path. If not specified, the following paths will be searched in order  [./memdb.json, ~/.memdb.json, /etc/memdb.json]
+* `--daemon` - start as daemon
+* `--help` - display help
 
 #### memdb.json
+```js
+{
+    //global redis config
+    "redis" : {
+        "host" : "127.0.0.1",
+        "port" : 6379,
+        "db" : 1
+    },
+
+    //backend storage config
+    "backend" : {
+        "engine" : "mongodb",
+        "url" : "mongodb://localhost/memdb-test",
+        "options" : {}
+    },
+
+    //logger config
+    "logger" : {
+        "path" : "/tmp",
+        "level" : "TRACE"
+    },
+
+    //promise config
+    "promise" : {
+        "longStackTraces" : true
+    },
+
+    //collections config
+    "collections" : {
+        "player" : {
+            "indexes" : [
+                {
+                    "keys" : ["areaId"],
+                    "unique" : false,
+                    "valueIgnore" : {
+                        "areaId" : ["", -1, null]
+                    }
+                },
+                {
+                    "keys" : ["deviceType", "deviceId"],
+                    "unique" : true
+                }
+            ]
+        }
+    },
+
+    //shards config
+    "shards" : {
+        "s1" : { // shardId
+            "host" : "127.0.0.1", //server address
+            "port" : 3000, // server port
+            "slave" : { // slave redis config
+                "host" : "127.0.0.1",
+                "port" : 6379,
+                "db" : 1,
+                "options" : {}
+            }
+        },
+        "s2" : {
+            "host" : "127.0.0.1",
+            "port" : 3001,
+            "slave" : {
+                "host" : "127.0.0.1",
+                "port" : 6379,
+                "db" : 1,
+                "options" : {}
+            }
+        }
+    }
+}
+```
