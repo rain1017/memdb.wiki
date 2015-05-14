@@ -318,16 +318,21 @@ var resourceObj = yield coll.findCached(id);
 
 ## mdbgoose
 The 'mongoose' for memdb.
+
+Mdbgoose is modified from mongoose, so most mongoose API also work in mdbgoose, we just list the difference here. If you want to know how to work with mongoose, please refer to [mongoose official doc](http://mongoosejs.com/docs/index.html)
+
 ```js
 var mdbgoose = require('memdb').goose;
 ```
 
-### API rule for mdbgoose
-In mdbgoose, all async API has a suffix of 'Async', which return a promise.
+### API Changes
+
+#### Bluebird Promisified API
+Mongoose doesn't support bluebird promise, so we wrap each API suffixed by 'Async' which return a bluebird promise, as below.
 ```js
 yield doc = Model.findAsync(id);
+yield doc.saveAsync();
 ```
-
 DO NOT use the old callback style
 ```js
 Model.find(id, function(err, ret){ 
@@ -335,7 +340,7 @@ Model.find(id, function(err, ret){
 });
 ```
 
-#### mdbgooose.connectAsync(opts)
+#### mdbgooose.connect(opts)
 Specify the target server, you must call connect before start any transaction.
 
 * `opts` - connect opts. Left undefined if connect to in-process server, otherwise connect to standalone server.
@@ -346,8 +351,17 @@ Specify the target server, you must call connect before start any transaction.
 }
 ```
 
-#### mdbgoose.transactionAsync(func) -> result
+#### mdbgoose.disconnect()
+Disconnect from memdb server
+
+#### mdbgoose.transaction(func) -> result
 Please refer to [autoconn.transaction]()
+
+```js
+yield mdbgoose.transactionAsync(P.coroutine(function*(){
+    //transaction guarded code here
+}));
+```
 
 #### mdbgoose.genCollectionConfig() -> collectionsConfig (sync)
 Parse memdb collections config from mdbgoose schema. This is useful when you want to define indexes in schema.
@@ -358,9 +372,84 @@ config.collections = mdbgoose.genCollectionConfig();
 yield memdb.startServer(config);
 ```
 
+#### Model.find
+Please refer to [coll.find]()
+
+#### Model.findOne
+Please refer to [coll.findOne]()
+
+#### Model.findById
+Please refer to [coll.findById]()
+
+#### Model.findLocked
+Please refer to [coll.findLocked]()
+
+#### Model.findOneLocked
+Please refer to [coll.findOneLocked]()
+
+#### Model.findByIdLocked
+Please refer to [coll.findByIdLocked]()
+
+#### Model.findCached
+Please refer to [coll.findCached]()
+
+#### The following API is removed
+* findByIdAndRemove
+* findByIdAndUpdate
+* findOneAndUpdate
+* findOneAndRemove
+
 ### Schema
 
-### Model
+#### Indexes
+
+ensureIndex is NOT supported. 
+
+Memdb does not store any index definition. Indexes are defined in options which pass to `memdb.startServer`. Please refer to [genCollectionConfig]().
+
+Secondary indexes is NOT supported
+
+##### indexIgnore
+Exclude some common values from index. Values like '', null, -1 occurs too often, which can make the index too large.
+```js
+name : {type : String, indexIgnore: ['', null]};
+```
+
+##### Index Update
+If you want to update index on a non-empty database, you must shutdown the cluster and use index update script to rebuild index.
+
+#### Types
+The following types are supported
+* String
+* Number
+* Array
+* Boolean
+* Mixed
+
+The following types are NOT supported
+* Date
+* Buffer
+* ObjectId
+
+### Queries
+MemDB support only field-value pair in query, and the queried fields must be declared as index. If you want more complex query, please refer to [Access backend MongoDB]()
+
+```js
+Model.find({_id : 1}); //OK!
+Model.find({name : 'rain', age : 30}); //OK only if 'name' and 'age' is declared as compound index
+Model.find({age : {$gte : 30}}); //Error! not supported
+```
+ 
+### Access backend MongoDB
+You can use mdbgoose to access backend MongoDB (instead of memdb), which is useful when you want complex and non-realtime queries. The data fetched directly from backend MongoDB is readonly, never write directly to backend MongoDB.
+
+The API you can use is below, original mongoose API is renamed with 'Mongo' suffix
+* mongoose.connect -> mongoose.connectMongo
+* mongoose.disconnect -> mongoose.disconnectMongo
+* Model.find -> Model.findMongo
+* Model.findOne -> Model.findOneMongo
+* Model.findById -> Model.findByIdMongo
+
 
 ## StandAlone Mode
 
