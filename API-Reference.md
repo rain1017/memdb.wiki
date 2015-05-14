@@ -18,7 +18,7 @@
     - [autoconn.transaction(func) -> result](#autoconntransactionfunc---result)
     - [autoconn.close()](#autoconnclose)
 - [Collection](#collection)
-  - [Collection config](#collection-config)
+    - [Collection config](#collection-config)
     - [coll.find(queryOrId[, fields][, opts]) -> document(s)](#collfindqueryorid-fields-opts---documents)
     - [coll.insert(docs) -> [doc._id]](#collinsertdocs---doc_id)
     - [coll.update(queryOrId, modifier, opts) -> count](#collupdatequeryorid-modifier-opts---count)
@@ -273,7 +273,7 @@ yield autoconn.close();
 var coll = conn.collection(name); //Sync API
 ```
 
-### Collection config
+#### Collection config
 Config for each collection, such as index information. Collection config is passed to startServer opts on server start.
 
 * `indexes` - [index, index]
