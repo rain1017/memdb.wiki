@@ -24,4 +24,5 @@ yield mdbgoose.transaction(function(){
 ```
 
 * __Client for other programming language__
+
 > You can use [standalone mode](Database-Concepts#standalone-mode). MemDB will start as a socket.io server, then you can access it from other languages. Currently only node.js client is implemented, feel free to write your own languages client!
