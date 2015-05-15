@@ -1,15 +1,15 @@
 ### Distributed transactional in memory database
 
-### [Why MemDB?](../Why-MemDB)
+### [Why MemDB?](Why-MemDB)
 
-### [Quick Start](../Quick-Start)
+### [Quick Start](Quick-Start)
 
-### [Prerequisites](../Prerequisites)
+### [Prerequisites](Prerequisites)
 
-### [System Architecture](../System-Architecture)
+### [System Architecture](System-Architecture)
 
-### [Database Concepts](../Database-Concepts)
+### [Database Concepts](Database-Concepts)
 
-### [Samples](../sample)
+### [Samples](sample)
 
-### [API Reference](../API-Reference)
+### [API Reference](API-Reference)
