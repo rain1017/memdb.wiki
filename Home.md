@@ -4,7 +4,7 @@
 
 ### [Quick Start](Quick-Start)
 
-### [Guide](Architecture)
+### [Guide](Guide)
 
 ### [API Reference](API-Reference)
 
