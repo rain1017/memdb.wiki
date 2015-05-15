@@ -1,9 +1,9 @@
-* I want more complex queries with like ordering
+* __I want more complex queries with like ordering__
 
 > You can query directly from backend mongodb, but remember the query is __readonly__ and __non-realtime__.
 See [access backend mongodb](https://github.com/rain1017/memdb/wiki/API-Reference#access-backend-mongodb).
 
-* Error: You are not in any transaction scope
+* __Error: You are not in any transaction scope__
 
 > Any query by autoconnection or mdbgoose must be guarded with transaction, see [autoconn.transaction](#autoconntransactionfunc---result). Make sure you make every query inside the transaction scope (before the main promise is resolved or rejected), this bug is usually caused by forgetting write 'yield' or 'return' before a promise.
 ```js
@@ -22,3 +22,6 @@ yield mdbgoose.transaction(function(){
     yield Model.find(id); 
 });
 ```
+
+* __Client for other programming language__
+> You can use [standalone mode](Database-Concepts#standalone-mode). MemDB will start as a socket.io server, then you can access it from other languages. Currently only node.js client is implemented, feel free to write your own languages client!
