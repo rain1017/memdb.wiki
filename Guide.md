@@ -109,7 +109,7 @@ A connection to shard, like traditional database's connection.
 
 Due to node's async nature, connection is not concurrency safe, DO NOT share connection in different API handlers which may run concurrently, we suggest you use AutoConnection instead.
 
-```
+```js
 var conn = yield memdb.connect();
 yield conn.collection('player').find(id);
 ```
@@ -122,7 +122,7 @@ AutoConnection use [domain](nodejs.org/api/domain.html) (to determine which tran
 
 Please put each API request handler in one transaction, therefore the request will be processed in one connection and guarded with transaction.
 
-```
+```js
 var autoconn = yield memdb.autoConnect();
 
 // Start one transaction
