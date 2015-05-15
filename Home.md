@@ -1,15 +1,15 @@
 ### Distributed transactional in memory database
 
-### [Why MemDB?](https://github.com/rain1017/memdb/wiki/Why-MemDB)
+### [Why MemDB?](../Why-MemDB)
 
-### [Quick Start](https://github.com/rain1017/memdb/wiki/Quick-Start)
+### [Quick Start](../Quick-Start)
 
-### [Prerequisites](https://github.com/rain1017/memdb/wiki/Prerequisites)
+### [Prerequisites](../Prerequisites)
 
-### [System Architecture](https://github.com/rain1017/memdb/wiki/System-Architecture)
+### [System Architecture](../System-Architecture)
 
-### [Database Concepts](https://github.com/rain1017/memdb/wiki/Database-Concepts)
+### [Database Concepts](../Database-Concepts)
 
-### [Samples](https://github.com/rain1017/memdb/tree/master/sample)
+### [Samples](../sample)
 
-### [API Reference](https://github.com/rain1017/memdb/wiki/API-Reference)
+### [API Reference](../API-Reference)
