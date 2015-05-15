@@ -4,17 +4,10 @@
 
 ### [Quick Start](Quick-Start)
 
-### [Prerequisites](Prerequisites)
-
-### [System Architecture](System-Architecture)
-
-### [Database Concepts](Database-Concepts)
-
-### [Samples](sample)
+### [Guide](Architecture)
 
 ### [API Reference](API-Reference)
 
-### [FAQ](FAQ)
+### [Samples](sample)
 
-### [quick-pomelo](https://github.com/rain1017/quick-pomelo)
-Rapid and robust game server framework based on memdb and pomelo
+### [FAQ](FAQ)

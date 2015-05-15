@@ -81,7 +81,7 @@ var memdb = require('memdb');
 ```
 
 #### memdb.startServer(opts)
-Start a memdb shard with [in-process mode](Database-Concepts#in-process-mode)
+Start a memdb shard with [in-process mode](Guide#in-process-mode)
 
 * `opts.shard` - shardId. Must unique and immutable for each shard
 * `opts.backend` - Backend persistent storage
@@ -171,13 +171,13 @@ var mdbgoose = memdb.goose;
 ```
 
 ## Connection
-[connection](Database-Concepts#connection) to memdb server
+[connection](Guide#connection) to memdb server
 ```js
 var conn = yield memdb.connect();
 ```
 
 #### conn.collection(name) -> collection (sync)
-Get [collection](Database-Concepts#collection) by name
+Get [collection](Guide#collection) by name
 
 * `name` - Collection name
 * Returns: `collection`
@@ -208,13 +208,13 @@ yield conn.close();
 ```
 
 ## AutoConnection
-[autoConnection](Database-Concepts#autoconnection) to memdb server
+[autoConnection](Guide#autoconnection) to memdb server
 ```js
 var autoconn = memdb.autoConnect();
 ```
 
 #### autoconn.collection(name) -> collection (sync)
-Get [collection](Database-Concepts#collection) by name
+Get [collection](Guide#collection) by name
 
 * `name` - collection name
 ```js
@@ -222,7 +222,7 @@ var collection = yield autoconn.collection('player');
 ```
 
 #### autoconn.transaction(func) -> result
-Execute func in a [transaction](Database-Concepts#concurrencylockingtransaction), auto commit on success or rollback on error.
+Execute func in a [transaction](Guide#concurrencylockingtransaction), auto commit on success or rollback on error.
 
 The code inside func must be (domain)[https://nodejs.org/api/domain.html] safe.
 
@@ -268,7 +268,7 @@ yield autoconn.close();
 ```
 
 ## Collection
-[Collection](Database-Concepts#collection) of documents
+[Collection](Guide#collection) of documents
 ```
 var coll = conn.collection(name); //Sync API
 ```
@@ -279,7 +279,7 @@ Config for each collection, such as index information. Collection config is pass
 * `indexes` - [index, index]
  - `index.keys` - [key]. fields to index, you can specify compound index.
  - `index.unique` - true/false. Unique constraint for the index. 
- - `index.valueIgnore` - {key : [value]}. Values that exclude from index. [Explanation](Database-Concepts#query-and-index).
+ - `index.valueIgnore` - {key : [value]}. Values that exclude from index. [Explanation](Guide#query-and-index).
 
 Example
 ```js
@@ -568,7 +568,7 @@ The API you can use is below, original mongoose API is renamed with 'Mongo' suff
 * Model.findById -> Model.findByIdMongo
 
 ## StandAlone Mode
-Start memdb server in [Standalone mode](Database-Concepts#standalone-mode)
+Start memdb server in [Standalone mode](Guide#standalone-mode)
 ```
 node app/server.js --shard=s1 --conf=./memdb.json
 ```
