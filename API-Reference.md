@@ -101,7 +101,9 @@ Start a memdb shard with [in-process mode](Guide#in-process-mode)
 {host : '127.0.0.1', port : 6379, db : 1}
 ```
 * `opts.collections`(Optional) - `{collectionName : config}`. Please refer to [collection config](#collection-config)
-* `opts.persistentInterval`(Optional) - number in ms. Interval for persistent changes to backend storage
+* `opts.persistentDelay`(Optional) - number in ms. Delay for flush changes to backend storage, set it to large value to improve performance if the data delay in backend storage is not an issue.
+* `opts.idleTimeout`(Optional) - number in ms, default 600,000. Idle time before document is removed from memory. Larger value can improve performance but use more memory. Set it too large value if the documents accessed via this hard is limited. Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
+* `opts.memoryLimit`(Optional) - number in MB, default 1024. GC will be triggered when memory reach this limit. GC can be very heavy, please adjust idleTimeout to avoid GC.
 * `opts.backendLockRetryInterval`(Optional) - number in ms. Retry interval for shard request a doc which currently owned by other shards. Recommend 50ms for <=32 shards, 100ms for 32-128 shards, 200ms for >=128 shards
 * `opts.disableSlave`(Optional) - true/false. Disable redis replica, DO NOT turn on this in production.
 
