@@ -99,6 +99,8 @@ Document is like mongodb's document or mysql's row.
 
 Document is just json, data in document must be json serializable. Number, String, Boolean, Array and Dict are supported, other type is not supported.
 
+Document size is limited to 1MB after json serialization, large document is not recommended.
+
 ### Collection
 
 One collection of documents, like mongodb's collection or mysql's table.
