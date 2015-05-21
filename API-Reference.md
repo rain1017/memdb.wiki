@@ -588,24 +588,10 @@ node app/server.js --shard=s1 --conf=./memdb.json
 #### memdb.json
 ```js
 {
-    //global redis config
-    "redis" : {
-        "host" : "127.0.0.1",
-        "port" : 6379,
-        "db" : 1
-    },
-
-    //backend storage config
-    "backend" : {
-        "engine" : "mongodb",
-        "url" : "mongodb://localhost/memdb-test",
-        "options" : {}
-    },
-
     //logger config
     "logger" : {
         "path" : "/tmp",
-        "level" : "TRACE"
+        "level" : "DEBUG"
     },
 
     //promise config
@@ -632,26 +618,60 @@ node app/server.js --shard=s1 --conf=./memdb.json
         }
     },
 
-    //shards config
-    "shards" : {
+    // shard specific config, will override global setting
+    "shards" : {      
         "s1" : { // shardId
             "host" : "127.0.0.1", //server address
-            "port" : 3000, // server port
+            "port" : 3000, // server port            
+            "backend" : { // backend storage config
+                "engine" : "mongodb",
+                "url" : "mongodb://localhost/memdb-test",
+                "options" : {}
+            },            
+            "locking" : { // locking redis config
+                "host" : "127.0.0.1",
+                "port" : 6379,
+                "db" : 0
+            },        
+            "event" : { // event redis config
+                "host" : "127.0.0.1",
+                "port" : 6379,
+                "db" : 1
+            },            
             "slave" : { // slave redis config
                 "host" : "127.0.0.1",
                 "port" : 6379,
-                "db" : 1,
-                "options" : {}
+                "db" : 2               
+            },
+
+            "logger" : { // Override global setting
+                "path" : "/tmp",
+                "level" : "INFO"
             }
         },
+
         "s2" : {
             "host" : "127.0.0.1",
             "port" : 3001,
-            "slave" : {
+            "backend" : { // backend storage config
+                "engine" : "mongodb",
+                "url" : "mongodb://localhost/memdb-test",
+                "options" : {}
+            },            
+            "locking" : { // locking redis config
                 "host" : "127.0.0.1",
                 "port" : 6379,
-                "db" : 1,
-                "options" : {}
+                "db" : 0
+            },        
+            "event" : { // event redis config
+                "host" : "127.0.0.1",
+                "port" : 6379,
+                "db" : 1
+            },            
+            "slave" : { // slave redis config
+                "host" : "127.0.0.1",
+                "port" : 6379,
+                "db" : 3               
             }
         }
     }
