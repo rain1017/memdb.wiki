@@ -9,8 +9,9 @@
   - [MemDB Shard](#memdb-shard)
   - [MemDB Client](#memdb-client)
   - [Global Backend Storage (MongoDB)](#global-backend-storage-mongodb)
-  - [Global Locking/Event (Redis)](#global-lockingevent-redis)
-  - [Shard Replica](#shard-replica)
+  - [Global Locking (Redis)](#global-locking-redis)
+  - [Global Event (Redis)](#global-event-redis)
+  - [Shard Replica (Redis)](#shard-replica-redis)
   - [Frontend Server](#frontend-server)
 - [Database Concepts](#database-concepts)
   - [Document](#document)
@@ -73,15 +74,23 @@ If you use nodejs as server language, it's recommended to put client and shard i
 
 Center persistent storage, data in all shards will be eventually persistented to backend storage.
 
-Currently MongoDB is recommended for backend engine.
+Currently only MongoDB is supported for backend engine.
 
-### Global Locking/Event (Redis)
+You can use [mongodb sharding](http://docs.mongodb.org/manual/tutorial/deploy-shard-cluster/) to horizontally scale up backend capacity. Just use _id as sharding key for every collection.
 
-Internal use for global locking/event mechanism, based on Redis.
+### Global Locking (Redis)
 
-### Shard Replica
+Internal use for global locking mechanism, based on Redis.
 
-Each shard use one Redis as data replication, you can add more replication to Redis too. 
+You can use [redis partitioning](http://redis.io/topics/partitioning) to horizontally scale up capacity.
+
+### Global Event (Redis)
+
+Internal use for global event mechanism, based on Redis.
+
+### Shard Replica (Redis)
+
+Each shard use one redis as data replication. You can add more (redis replication)[http://redis.io/topics/replication] too the slave.
 
 All commited data can be restored after shard failure.
 

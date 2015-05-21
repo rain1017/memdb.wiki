@@ -84,7 +84,7 @@ var memdb = require('memdb');
 Start a memdb shard with [in-process mode](Guide#in-process-mode)
 
 * `opts.shard` - shardId. Must unique and immutable for each shard
-* `opts.backend` - Backend persistent storage
+* `opts.backend` - Global backend storage, all shards must connect to the same mongodb (or mongodb cluster)
 ```js
 {
     engine : 'mongodb', // Currently only support mongodb
@@ -92,18 +92,22 @@ Start a memdb shard with [in-process mode](Guide#in-process-mode)
     options : {...} // mongodb connect options
 }
 ```
-* `opts.redis` - Center redis used for locking/event, must be same for all shards
+* `opts.locking` - Global redis for locking, all shards must connect to the same redis (or redis cluster)
 ```js
 {host : '127.0.0.1', port : 6379, db : 0}
 ```
-* `opts.slave` - Redis replica for current shard
+* `opts.event` - Global redis for event, all shards must connect to the same redis
+```js
+{host : '127.0.0.1', port : 6379, db : 0}
+```
+* `opts.slave` - Data replication redis, one redis instance per shard
 ```js
 {host : '127.0.0.1', port : 6379, db : 1}
 ```
 * `opts.collections`(Optional) - `{collectionName : config}`. Please refer to [collection config](#collection-config)
-* `opts.persistentDelay`(Optional) - number in ms. Delay for flush changes to backend storage, set it to large value to improve performance if the data delay in backend storage is not an issue.
-* `opts.idleTimeout`(Optional) - number in ms, default 600,000. Idle time before document is removed from memory. Larger value can improve performance but use more memory. Set it too large value if the documents accessed via this hard is limited. Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
-* `opts.memoryLimit`(Optional) - number in MB, default 1024. GC will be triggered when memory reach this limit. GC can be very heavy, please adjust idleTimeout to avoid GC.
+* `opts.persistentDelay`(Optional) - number in ms, default 60,000. Delay for flush changes to backend storage, set it to large value to improve performance if the data delay in backend storage is not an issue.
+* `opts.idleTimeout`(Optional) - number in ms, default 600,000. Idle time before document is removed from memory. Larger value can improve performance but use more memory. Set it to large value if the documents accessed via this hard is limited. Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
+* `opts.memoryLimit`(Optional) - number in MB, default 1024. GC will be triggered when memory usage reach this limit. GC can be very heavy, please adjust idleTimeout to avoid GC.
 * `opts.backendLockRetryInterval`(Optional) - number in ms. Retry interval for shard request a doc which currently owned by other shards. Recommend 50ms for <=32 shards, 100ms for 32-128 shards, 200ms for >=128 shards
 * `opts.disableSlave`(Optional) - true/false. Disable redis replica, DO NOT turn on this in production.
 
