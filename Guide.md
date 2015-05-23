@@ -20,6 +20,7 @@
   - [AutoConnection](#autoconnection)
   - [Concurrency/Locking/Transaction](#concurrencylockingtransaction)
   - [Query and index](#query-and-index)
+    - [Index update](#index-update)
   - [In-process mode VS standalone mode](#in-process-mode-vs-standalone-mode)
     - [In-process mode](#in-process-mode)
     - [Standalone mode](#standalone-mode)
