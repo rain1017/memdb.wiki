@@ -47,13 +47,15 @@
   - [Schema](#schema)
     - [Indexes](#indexes)
       - [indexIgnore](#indexignore)
-      - [Index Update](#index-update)
     - [Types](#types)
   - [Queries](#queries)
   - [Access backend MongoDB](#access-backend-mongodb)
 - [StandAlone Mode](#standalone-mode)
     - [Command line arguments](#command-line-arguments)
     - [memdb.json](#memdbjson)
+- [Offline Scripts](#offline-scripts)
+    - [rebuildIndex(backendConf, collName, keys, opts)](#rebuildindexbackendconf-collname-keys-opts)
+    - [dropIndex(backendConf, collName, keys)](#dropindexbackendconf-collname-keys)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
@@ -538,9 +540,6 @@ Exclude some common values from index. Values like '', null, -1 occurs too often
 name : {type : String, indexIgnore: ['', null]};
 ```
 
-##### Index Update
-If you want to update index on a non-empty database, you must shutdown the cluster and use index update script to rebuild index.
-
 #### Types
 The following types are supported
 * String
@@ -676,4 +675,38 @@ node app/server.js --shard=s1 --conf=./memdb.json
         }
     }
 }
+```
+
+## Offline Scripts
+Database maintenance scripts. You must __shutdown all shards before running offline scripts__
+
+```js
+var offlinescripts = require('memdb').offlinescripts;
+
+yield offlinescripts.xxxx();
+```
+
+#### rebuildIndex(backendConf, collName, keys, opts)
+Rebuild index data. To update index on a non-empty database, or fix corrupted index data.
+
+* `backendConf` - backend config. The backend used in your memdb cluster.
+* `collName` - collection name
+* `keys` - index keys
+* `opts` - index opts
+
+```js
+var backend = {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'};
+yield offlinescripts.rebuildIndex(backend, 'player', 'key1 key2', {unique : true});
+```
+
+#### dropIndex(backendConf, collName, keys)
+Drop existing index data.
+
+* `backendConf` - backend config. The backend used in your memdb cluster.
+* `collName` - collection name
+* `keys` - index keys
+
+```js
+var backend = {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'};
+yield offlinescripts.dropIndex(backend, 'player', 'areaId');
 ```

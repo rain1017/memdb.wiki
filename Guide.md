@@ -164,15 +164,17 @@ If any error accured, the entire transaction will be rolledback immediately.
 
 ### Query and index
 
-Memdb use hash based index. 
+Memdb use simple hash based index which support basic querying, since complex query in a transactional distributed system is much too complicate. 
 
-Each query must have some index to use (except by _id), query not using index is treated as error.
+Memdb query and index has the following rules:
+* Each query must be key-value pair, query require value comparing (sort, $gt) is not supported. Compound index or unique index is supported.
+* The keys used in query must be configured as index, query not using index is treated as error. 
+* Index is defined in database [collection config](API-Reference#collection-config). You must make sure that all shard use the same index config, and the index can not be changed when any shard is running.
+* The doc count which has same index value is limited, so index on 'boolean' or 'enum' is discouraged and can cause performance issue.
 
-Compound index or unique index is supported.
+#### Index update
+To update index in a non-empty database, you should first shutdown all shards, and then run [offline scripts](API-Reference#rebuildindexbackendconf-collname-keys-opts) to rebuild index.
 
-Value comparing (like sorting, $lt, $gt) is not supported.
-
-The doc count which has same index value is limited, so index on 'boolean' or 'enum' is not a good idea.
 
 ### In-process mode VS standalone mode
 
