@@ -25,10 +25,9 @@
     - [coll.remove(queryOrId) -> count](#collremovequeryorid---count)
     - [coll.findOne(queryOrId[, fields][, opts]) -> document](#collfindonequeryorid-fields-opts---document)
     - [coll.findById(id[, fields][, opts]) -> document](#collfindbyidid-fields-opts---document)
-    - [coll.findLocked(queryOrId[, fields][, opts]) -> document(s)](#collfindlockedqueryorid-fields-opts---documents)
-    - [coll.findOneLocked(queryOrId[, fields][, opts]) -> document](#collfindonelockedqueryorid-fields-opts---document)
-    - [coll.findByIdLocked(id[, fields][, opts]) -> document](#collfindbyidlockedid-fields-opts---document)
-    - [coll.findCached(id) -> document](#collfindcachedid---document)
+    - [coll.findReadOnly(queryOrId[, fields][, opts]) -> document(s)](#collfindreadonlyqueryorid-fields-opts---documents)
+    - [coll.findOneReadOnly(queryOrId[, fields][, opts]) -> document](#collfindonereadonlyqueryorid-fields-opts---document)
+    - [coll.findByIdReadOnly(id[, fields][, opts]) -> document](#collfindbyidreadonlyid-fields-opts---document)
 - [mdbgoose](#mdbgoose)
   - [API Changes](#api-changes)
     - [Bluebird Promisified API](#bluebird-promisified-api)
@@ -39,10 +38,9 @@
     - [Model.find](#modelfind)
     - [Model.findOne](#modelfindone)
     - [Model.findById](#modelfindbyid)
-    - [Model.findLocked](#modelfindlocked)
-    - [Model.findOneLocked](#modelfindonelocked)
-    - [Model.findByIdLocked](#modelfindbyidlocked)
-    - [Model.findCached](#modelfindcached)
+    - [Model.findReadOnly](#modelfindreadonly)
+    - [Model.findOneReadOnly](#modelfindonereadonly)
+    - [Model.findByIdReadOnly](#modelfindbyidreadonly)
     - [The following API is removed](#the-following-api-is-removed)
   - [Schema](#schema)
     - [Indexes](#indexes)
@@ -297,7 +295,7 @@ Example
             "keys" : ["areaId"],
             "unique" : false,
             "valueIgnore" : {
-                "areaId" : ["", -1, null]
+                "areaId" : ["", -1]
             }
         },
         {
@@ -326,11 +324,13 @@ Find documents based on query.
 ```
 
 * `opts` - Find options
- - `opts.lock` - true/false. Lock the returned documents. This is extremely useful when you will do updates based on the value of document just 'find'. You can call `coll.findLocked` to do the same thing.
- - `opts.limit` - number. Limit number of returned documents.
+ - `opts.locked` - true/false (true by default). Lock the returned documents. This is extremely useful when you will do updates based on the value of document just 'find'. Currently find will automatically lock the doc by default.
+ - `opts.readonly` - true/false (false by default). Find in readonly mode, optimized for performance. It's suite for loading resources that changes less often. Please note that the returned document may not up-to-date, and you can not modify the returned document. You can call `coll.findReadOnly` to do the same thing.
+ - `opts.limit` - number. Limit number of returned documents. 
+
 ```js
 {
-    lock : true,
+    locked : true,
     limit : 10,
 }
 ```
@@ -419,21 +419,15 @@ Equals to (yield [coll.find](#collfindqueryorid-fields-opts---documents)(queryOr
 #### coll.findById(id[, fields][, opts]) -> document
 Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(id, fields, opts);
 
-#### coll.findLocked(queryOrId[, fields][, opts]) -> document(s)
-Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, {lock : true});
+#### coll.findReadOnly(queryOrId[, fields][, opts]) -> document(s)
+Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, {readonly : true});
 
-#### coll.findOneLocked(queryOrId[, fields][, opts]) -> document
-Equals to (yield [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, {lock : true}))[0];
+#### coll.findOneReadOnly(queryOrId[, fields][, opts]) -> document
+Equals to (yield [coll.find](#collfindqueryorid-fields-opts---documents)(queryOrId, fields, {readonly : true}))[0];
 
-#### coll.findByIdLocked(id[, fields][, opts]) -> document
-Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(id, fields, {lock : true});
+#### coll.findByIdReadOnly(id[, fields][, opts]) -> document
+Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(id, fields, {readonly : true});
 
-#### coll.findCached(id) -> document
-Find the document from cache (not acquiring async from other shards). Extremely fast, but the returned document may not up to date. This is useful when you want to store some large immutable objects in memdb. Use it only for readonly find, DO NOT modify the returned document.
-
-```js
-var resourceObj = yield coll.findCached(id);
-```
 
 ## mdbgoose
 The 'mongoose' for memdb.
@@ -506,17 +500,15 @@ Please refer to [coll.findOne](#collfindonequeryorid-fields-opts---document)
 #### Model.findById
 Please refer to [coll.findById](#collfindbyidid-fields-opts---document)
 
-#### Model.findLocked
-Please refer to [coll.findLocked](#collfindlockedqueryorid-fields-opts---documents)
+#### Model.findReadOnly
+Please refer to [coll.findReadOnly](#collfindreadonlyqueryorid-fields-opts---documents)
 
-#### Model.findOneLocked
-Please refer to [coll.findOneLocked](#collfindonelockedqueryorid-fields-opts---document)
+#### Model.findOneReadOnly
+Please refer to [coll.findOneReadOnly](#collfindonereadonlyqueryorid-fields-opts---document)
 
-#### Model.findByIdLocked
-Please refer to [coll.findByIdLocked](#collfindbyidlockedid-fields-opts---document)
+#### Model.findByIdReadOnly
+Please refer to [coll.findByIdReadOnly](#collfindbyidreadonlyid-fields-opts---document)
 
-#### Model.findCached
-Please refer to [coll.findCached](#collfindcachedid---document)
 
 #### The following API is removed
 * findByIdAndRemove
@@ -535,9 +527,10 @@ Memdb does not store any index definition. Indexes are defined in options which 
 Secondary indexes is NOT supported
 
 ##### indexIgnore
-Exclude some common values from index. Values like '', null, -1 occurs too often, which can make the index too large.
+Exclude some common values from index. Values like '', -1 occurs too often, which can make the index too large.
+Value 'null' or 'undefined' is ignored by default.
 ```js
-name : {type : String, indexIgnore: ['', null]};
+name : {type : String, indexIgnore: ['', -1]};
 ```
 
 #### Types
@@ -587,8 +580,8 @@ node app/server.js --shard=s1 --conf=./memdb.json
 #### memdb.json
 ```js
 {
-    //logger config
-    "logger" : {
+    //log config
+    "log" : {
         "path" : "/tmp",
         "level" : "DEBUG"
     },
@@ -606,7 +599,7 @@ node app/server.js --shard=s1 --conf=./memdb.json
                     "keys" : ["areaId"],
                     "unique" : false,
                     "valueIgnore" : {
-                        "areaId" : ["", -1, null]
+                        "areaId" : ["", -1]
                     }
                 },
                 {
