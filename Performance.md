@@ -18,4 +18,4 @@ Test item   | Rate
 ----------- | -----------
 Transaction | 1800/s
 In transaction query | 13000/s
-Across shard query to one document | 400/s
+Across shard query to same document | 400/s
