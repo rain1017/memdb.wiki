@@ -153,7 +153,7 @@ yield autoconn.transaction(Promise.coroutine(function*(){
 
 Locking is based on document.
 
-One connection will try to hold the lock when write (insert/remove/update) to a doc.
+One connection will hold the lock to any docs queried from memdb using find/insert/remove/update (except findReadOnly).
 
 All locks held by a connection will be released after commit or rollback.
 

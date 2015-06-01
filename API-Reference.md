@@ -324,13 +324,12 @@ Find documents based on query.
 ```
 
 * `opts` - Find options
- - `opts.locked` - true/false (true by default). Lock the returned documents. This is extremely useful when you will do updates based on the value of document just 'find'. Currently find will automatically lock the doc by default.
  - `opts.readonly` - true/false (false by default). Find in readonly mode, optimized for performance. It's suite for loading resources that changes less often. Please note that the returned document may not up-to-date, and you can not modify the returned document. You can call `coll.findReadOnly` to do the same thing.
  - `opts.limit` - number. Limit number of returned documents. 
 
 ```js
 {
-    locked : true,
+    readonly : true,
     limit : 10,
 }
 ```
@@ -345,7 +344,7 @@ var doc = yield coll.find(id, 'field');
 
 var doc = yield coll.find(id, {field : false});
 
-var doc = yield coll.find(id, null, {lock : true});
+var doc = yield coll.find(id, null, {readonly : true});
 
 var docs = yield coll.find({field : value});
 ```
