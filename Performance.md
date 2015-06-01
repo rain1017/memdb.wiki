@@ -16,6 +16,6 @@ The following data is tested on Intel Xeon 2.9G, Ubuntu 14.04, Node v0.12.04, us
 
 Test item   | Rate
 ----------- | -----------
-Transaction inside one shard | 1800/s
-Query (simple update) inside one shard | 13000/s
-Across shard access to one document | 400/s
+Transaction | 1800/s
+In transaction query | 13000/s
+Across shard query to one document | 400/s
