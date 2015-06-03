@@ -149,6 +149,24 @@ yield autoconn.transaction(Promise.coroutine(function*(){
 }));
 ```
 
+When using [standalone mode](#standalone-mode), autoConnection manages the connections to multiple shards, and you should specify shardId for each transaction.
+
+```js
+var shards = {
+    s1 : {host : '127.0.0.1', port : 3000},
+    s2 : {host : '127.0.0.1', port : 3001},
+};
+
+var autoconn = yield memdb.autoConnect({shards : shards});
+
+// Start transaction on shard s1
+yield autoconn.transaction(func, 's1');
+
+// Start another transaction in shard s2
+yield autoconn.transaction(func, 's2');
+```
+
+
 ### Concurrency/Locking/Transaction
 
 Locking is based on document.
@@ -185,9 +203,13 @@ MemDB support two running mode: in-process and standalone.
 
 MemDB is used as a library and started by library caller. Both client and server is in the same node process, which can maximize performance. You can use this mode as long as your client is written with node.js. This mode is recommended.
 
+![inprocess](images/inprocess.png)
+
 #### Standalone mode
 
 MemDB is started as a socket server, the client should use socket to communicate with server (like other database). This mode is more flexible and support clients from other programming languages, but at a cost of performance penalty on network transfering. Use this mode when you need to access database from other programming languages or you need more flexibility on deployment.
+
+![standalone](images/standalone.png)
 
 ### Mdbgoose
 

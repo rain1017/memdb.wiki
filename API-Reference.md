@@ -15,7 +15,7 @@
     - [conn.close()](#connclose)
 - [AutoConnection](#autoconnection)
     - [autoconn.collection(name) -> collection (sync)](#autoconncollectionname---collection-sync)
-    - [autoconn.transaction(func) -> result](#autoconntransactionfunc---result)
+    - [autoconn.transaction(func[, shardId]) -> result](#autoconntransactionfunc-shardid---result)
     - [autoconn.close()](#autoconnclose)
 - [Collection](#collection)
     - [Collection config](#collection-config)
@@ -33,7 +33,7 @@
     - [Bluebird Promisified API](#bluebird-promisified-api)
     - [mdbgooose.connect(opts)](#mdbgoooseconnectopts)
     - [mdbgoose.disconnect()](#mdbgoosedisconnect)
-    - [mdbgoose.transaction(func) -> result](#mdbgoosetransactionfunc---result)
+    - [mdbgoose.transaction(func[, shardId]) -> result](#mdbgoosetransactionfunc-shardid---result)
     - [mdbgoose.genCollectionConfig() -> collectionsConfig (sync)](#mdbgoosegencollectionconfig---collectionsconfig-sync)
     - [Model.find](#modelfind)
     - [Model.findOne](#modelfindone)
@@ -144,6 +144,7 @@ Example
 ```js
 // Connect to in-process server
 var conn = yield memdb.connect();
+
 // Connect to standalone server
 var conn = yield memdb.connect({host : '127.0.0.1', port : 3000});
 ```
@@ -151,11 +152,11 @@ var conn = yield memdb.connect({host : '127.0.0.1', port : 3000});
 #### memdb.autoConnect(opts) -> autoConnection
 Get autoConnection to memdb server
 
-* `opts` (Optional) - Connect to in-process server If opts is not specified, otherwise connect to standalone server
+* `opts.shards` (Optional) - Connect to in-process server If opts.shards is not specified, otherwise connect to standalone servers
 ```js
-{ 
-   host : '127.0.0.1',
-   port : 3000,
+{
+    shardId1 : {host : '127.0.0.1', port : 3000},
+    shardId2 : {host : '127.0.0.1', port : 3001},    
 }
 ```
 * Returns: `autoConnection`
@@ -164,8 +165,13 @@ Example
 ```js
 // Connect to in-process server
 var autoconn = yield memdb.autoConnect();
+
 // Connect to standalone server
-var autoconn = yield memdb.autoConnect({host : '127.0.0.1', port : 3000});
+var shards = {
+    s1 : {host : '127.0.0.1', port : 3000},
+    s2 : {host : '127.0.0.1', port : 3001},
+};
+var autoconn = yield memdb.autoConnect({shards : shards});
 ```
 
 #### memdb.goose -> mdbgoose (sync)
@@ -227,12 +233,13 @@ Get [collection](Guide#collection) by name
 var collection = yield autoconn.collection('player');
 ```
 
-#### autoconn.transaction(func) -> result
+#### autoconn.transaction(func[, shardId]) -> result
 Execute func in a [transaction](Guide#concurrencylockingtransaction), auto commit on success or rollback on error.
 
 The code inside func must be (domain)[https://nodejs.org/api/domain.html] safe.
 
 * `func` - The function to execute, it must return a promise
+* shardId - Specify shard to execute (Required in standalone mode)
 * Returns: return whatever func returns
 
 Generator style
@@ -265,6 +272,12 @@ return autoconn.transaction(function(){
     // Handle error
 });
 ```
+
+Standalone mode
+```js
+yield autoconn.transaction(func, shardId);
+```
+
 
 #### autoconn.close()
 Close autoConnection
@@ -453,15 +466,20 @@ Model.find(id, function(err, ret){
 ```
 
 #### mdbgooose.connect(opts)
-Specify the target server, you must call connect before start any transaction.
-
-* `opts` - connect opts. Connect to in-process server if opts is not specified, otherwise connect to standalone server.
+Specify the target servers, you must call connect before start any transaction.
+Please refer to [memdb.autoConnect](#memdbautoconnectopts---autoconnection)
 
 ```js
 // In-process server
 yield mdbgoose.connectAsync();
-// Standalone server
-yield mdbgoose.connectAsync({host : '127.0.0.1', port : 3000});
+
+// Stand-alone server
+var shards = {
+    s1 : {host : '127.0.0.1', port : 3000},
+    s2 : {host : '127.0.0.1', port : 3001},
+};
+
+yield mdbgoose.connectAsync({shards : shards});
 ```
 
 #### mdbgoose.disconnect()
@@ -471,8 +489,8 @@ Disconnect from memdb server
 yield mdbgoose.disconnectAsync();
 ```
 
-#### mdbgoose.transaction(func) -> result
-Execute func in a transaction, please refer to [autoconn.transaction](#autoconntransactionfunc---result)
+#### mdbgoose.transaction(func[, shardId]) -> result
+Execute func in a transaction, please refer to [autoconn.transaction](#autoconntransactionfunc-shardid---result)
 
 ```js
 yield mdbgoose.transactionAsync(P.coroutine(function*(){

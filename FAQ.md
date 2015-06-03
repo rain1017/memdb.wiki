@@ -1,3 +1,7 @@
+* __SyntaxError: Unexpected token *__
+
+> The code contains generator, you should use node >= v0.12 with --harmony option
+
 * __Do complex queries (like ordering)__
 
 > You can query directly from backend mongodb, but remember the query is __readonly__ and __non-realtime__.
