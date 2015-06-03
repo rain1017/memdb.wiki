@@ -597,6 +597,8 @@ node app/server.js --shard=s1 --conf=./memdb.json
 #### memdb.json
 ```js
 {
+    // Global settings for all shards
+
     //log config
     "log" : {
         "path" : "/tmp",
@@ -627,7 +629,8 @@ node app/server.js --shard=s1 --conf=./memdb.json
         }
     },
 
-    // shard specific config, will override global setting
+    // Shard specific config, will override global setting
+
     "shards" : {      
         "s1" : { // shardId
             "host" : "127.0.0.1", //server address
