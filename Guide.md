@@ -6,8 +6,7 @@
   - [Redis](#redis)
   - [MongoDB](#mongodb)
 - [Architecture](#architecture)
-  - [MemDB Shard](#memdb-shard)
-  - [MemDB Client](#memdb-client)
+  - [Shard](#shard)
   - [Global Backend Storage (MongoDB)](#global-backend-storage-mongodb)
   - [Global Locking (Redis)](#global-locking-redis)
   - [Global Event (Redis)](#global-event-redis)
@@ -21,9 +20,6 @@
   - [Concurrency/Locking/Transaction](#concurrencylockingtransaction)
   - [Query and index](#query-and-index)
     - [Index update](#index-update)
-  - [In-process mode VS standalone mode](#in-process-mode-vs-standalone-mode)
-    - [In-process mode](#in-process-mode)
-    - [Standalone mode](#standalone-mode)
   - [Mdbgoose](#mdbgoose)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
@@ -55,7 +51,7 @@ Understanding mongodb can help you get quick started, since many concepts in mem
 
 The chart above is a typical architecture of a memdb server cluster.
 
-### MemDB Shard
+### Shard
 
 A shard is a node (the unit for scaling) in the MemDB cluster.
 
@@ -64,12 +60,6 @@ Each shard hold a part of data in local memory (just like cache). Data has been 
 When the data being requested is already in this shard, a fast in memory operation will be made. Otherwise, the shard will first sync the data from the current holder shard (or from backend storage if no shard owns the data). 
 
 You should always access same data from the same shard if possible, which will maximize the performance.
-
-### MemDB Client
-
-The MemDB client is where you write your server business logic. Client and shard is a 1-1 relationship (Although you're not forced to do this). 
-
-If you use nodejs as server language, it's recommended to put client and shard in the same node process by using in-process mode. If you use other programming language, put them in the same server.
 
 ### Global Backend Storage (MongoDB)
 
@@ -99,7 +89,7 @@ All commited data can be restored after shard failure.
 
 Frontend server is not a part of MemDB, it must be implemented properly.
  
-Frontend server connect directly to user client side, it can be a nginx server, or connectors of game server, whatever. The job of frontend server is to do load balancing and routing. Remember, MemDB maximize performance when you __always access the same data from the same shard__, so the goal of routing algorithm is to make sure (if possible) the API accessing the same data is always being routed to the same backend server (In a typical game server scenario, using areaId as routing key is a good option).
+Frontend server connect directly to user client side, it can be a web server, or connectors of game server, whatever. The job of frontend server is to do load balancing and routing. Remember, MemDB maximize performance when you __always access the same data from the same shard__, so the goal of routing algorithm is to make sure (if possible) the API accessing the same data is always being routed to the same backend server (In a typical game server scenario, using areaId as routing key is a good option).
 
 ## Database Concepts
 
@@ -128,16 +118,21 @@ yield conn.collection('player').find(id);
 
 ### AutoConnection
 
-AutoConnection manages a pool of connections, pick one connection for each transaction, and auto commit on transaction complete or rollback on failure.
+AutoConnection manages a pool of connections for each shard, execute transacion on specified shard, and auto commit on transaction complete or rollback on failure.
 
 AutoConnection use [domain](nodejs.org/api/domain.html) (to determine which transaction scope you're currently in). User must ensure the code in transaction scope is domain safe.
 
 Please put each API request handler in one transaction, therefore the request will be processed in one connection and guarded with transaction.
 
 ```js
-var autoconn = yield memdb.autoConnect();
+var autoconn = yield memdb.autoConnect({
+    shards : { // Specify all shards
+        s1 : {host : '127.0.0.1', port : 31017},
+        s2 : {host : '127.0.0.1', port : 31018},
+    }
+});
 
-// Start one transaction
+// Start one transaction in shard s1
 yield autoconn.transaction(Promise.coroutine(function*(){
     // *** This is the transaction scope ***
     // Make sure domain won't changed
@@ -146,21 +141,7 @@ yield autoconn.transaction(Promise.coroutine(function*(){
     // more queries
 
     // ***************
-}));
-```
-
-When using [standalone mode](#standalone-mode), autoConnection manages the connections to multiple shards, and you should specify shardId for each transaction.
-
-```js
-var shards = {
-    s1 : {host : '127.0.0.1', port : 3000},
-    s2 : {host : '127.0.0.1', port : 3001},
-};
-
-var autoconn = yield memdb.autoConnect({shards : shards});
-
-// Start transaction on shard s1
-yield autoconn.transaction(func, 's1');
+}), 's1');
 
 // Start another transaction in shard s2
 yield autoconn.transaction(func, 's2');
@@ -181,6 +162,7 @@ All changes (after last commit) will be discarded after rollback or closing a co
 
 If any error accured, the entire transaction will be rolledback immediately.
 
+
 ### Query and index
 
 Memdb use simple hash based index which support basic querying, since complex query in a transactional distributed system is much too complicate. 
@@ -188,28 +170,13 @@ Memdb use simple hash based index which support basic querying, since complex qu
 Memdb query and index has the following rules:
 * Each query must be key-value pair, query require value comparing (sort, $gt) is not supported. Compound index or unique index is supported.
 * The keys used in query must be configured as index, query not using index is treated as error. 
-* Index is defined in database [collection config](API-Reference#collection-config). You must make sure that all shard use the same index config, and the index can not be changed when any shard is running.
+* Index is defined in database config file [.memdb.js](API-Reference#memdbjs). The index can not be changed when any shard is running.
 * The doc count which has same index value is limited, so index on 'boolean' or 'enum' is discouraged and can cause performance issue.
 
+
 #### Index update
-To update index in a non-empty database, you should first shutdown all shards, and then run [offline scripts](API-Reference#rebuildindexbackendconf-collname-keys-opts) to rebuild index.
+To update index in a non-empty database, you should first shutdown all shards, and then run [memdbindex](API-Reference#memdbindex) to rebuild index.
 
-
-### In-process mode VS standalone mode
-
-MemDB support two running mode: in-process and standalone. 
-
-#### In-process mode
-
-MemDB is used as a library and started by library caller. Both client and server is in the same node process, which can maximize performance. You can use this mode as long as your client is written with node.js. This mode is recommended.
-
-![inprocess](images/inprocess.png)
-
-#### Standalone mode
-
-MemDB is started as a socket server, the client should use socket to communicate with server (like other database). This mode is more flexible and support clients from other programming languages, but at a cost of performance penalty on network transfering. Use this mode when you need to access database from other programming languages or you need more flexibility on deployment.
-
-![standalone](images/standalone.png)
 
 ### Mdbgoose
 

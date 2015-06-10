@@ -7,13 +7,13 @@
 > You can query directly from backend mongodb, but remember the query is __readonly__ and __non-realtime__.
 See [access backend mongodb](https://github.com/rain1017/memdb/wiki/API-Reference#access-backend-mongodb).
 
-* __Batch update a lot of data__
+* __Data maintenance, update a lot of data__
 
 > Memdb does not support complex cross-shard queries (like find all docs). However, you can directly update backend mongodb as long as all shards are shutdown. DO NOT modify backend mongodb while any shard is running.
 
 * __Update index on existing data__
 
-> You should first shutdown all shards, and then run offlinescripts to rebuild index (depend on the change), then update collection index config.
+> You should first shutdown all shards, and then run `memdbindex` to rebuild index (depend on the change), then update collection index config.
 
 * __Error: You are not in any transaction scope__
 
@@ -26,15 +26,15 @@ yield Model.find(id);
 mdbgoose.transaction(function(){
     // Oops! yield is missing
     Model.find(id); 
-});
+}, 's1');
 ```
 ```js
 yield mdbgoose.transaction(function(){
     // This is correct
     yield Model.find(id); 
-});
+}, 's1');
 ```
 
 * __Client for other programming language__
 
-> You can use [standalone mode](Database-Concepts#standalone-mode). MemDB will start as a socket.io server, then you can access it from other languages. Currently only node.js client is implemented, feel free to write your own languages client!
+> Memdb use simple socket.io protocol, currently only nodejs client is implemented, you're encouraged to write your own language's client!

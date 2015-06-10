@@ -1,10 +1,12 @@
-- [x] __Performance__ : Data access is mainly based on in process memory, which is extremely fast.
+- [x] __Performance__ : In memory data access which is extremely fast.
 
 - [x] __Scalable__ : System is horizontally scalable by adding more shards.
 
 - [x] __Transaction__ : Full transaction support like traditional database, data consistency is guaranteed. 'row' based locking mechanism is used.
 
-- [x] __High Availability__ : Each shard is backed by one or more redis replica, you will never lose any commited data.
+- [x] __Object Based__ : JSON object based data, schemaless.
+
+- [x] __High Availability__ : Each shard is backed by one or more replica, you will never lose any commited data.
 
 __Comparison with other databases__
 

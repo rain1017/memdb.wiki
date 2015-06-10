@@ -2,10 +2,13 @@
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
 - [API Convention](#api-convention)
-- [memdb](#memdb)
-    - [memdb.startServer(opts)](#memdbstartserveropts)
-    - [memdb.stopServer()](#memdbstopserver)
-    - [memdb.connect([opts]) -> connection](#memdbconnectopts---connection)
+- [memdb binaries](#memdb-binaries)
+    - [memdbd](#memdbd)
+    - [.memdb.js](#memdbjs)
+    - [memdb](#memdb)
+    - [memdbindex](#memdbindex)
+- [memdb-client](#memdb-client)
+    - [memdb.connect(opts) -> connection](#memdbconnectopts---connection)
     - [memdb.autoConnect(opts) -> autoConnection](#memdbautoconnectopts---autoconnection)
     - [memdb.goose -> mdbgoose (sync)](#memdbgoose---mdbgoose-sync)
 - [Connection](#connection)
@@ -15,10 +18,9 @@
     - [conn.close()](#connclose)
 - [AutoConnection](#autoconnection)
     - [autoconn.collection(name) -> collection (sync)](#autoconncollectionname---collection-sync)
-    - [autoconn.transaction(func[, shardId]) -> result](#autoconntransactionfunc-shardid---result)
+    - [autoconn.transaction(func, shardId) -> result](#autoconntransactionfunc-shardid---result)
     - [autoconn.close()](#autoconnclose)
 - [Collection](#collection)
-    - [Collection config](#collection-config)
     - [coll.find(queryOrId[, fields][, opts]) -> document(s)](#collfindqueryorid-fields-opts---documents)
     - [coll.insert(docs) -> [doc._id]](#collinsertdocs---doc_id)
     - [coll.update(queryOrId, modifier, opts) -> count](#collupdatequeryorid-modifier-opts---count)
@@ -44,16 +46,9 @@
     - [The following API is removed](#the-following-api-is-removed)
   - [Schema](#schema)
     - [Indexes](#indexes)
-      - [indexIgnore](#indexignore)
     - [Types](#types)
   - [Queries](#queries)
   - [Access backend MongoDB](#access-backend-mongodb)
-- [StandAlone Mode](#standalone-mode)
-    - [Command line arguments](#command-line-arguments)
-    - [memdb.json](#memdbjson)
-- [Offline Scripts](#offline-scripts)
-    - [rebuildIndex(backendConf, collName, keys, opts)](#rebuildindexbackendconf-collname-keys-opts)
-    - [dropIndex(backendConf, collName, keys)](#dropindexbackendconf-collname-keys)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
@@ -62,114 +57,280 @@ __Unless explicitly stated, all API is async and returns a [bluebird](https://gi
 
 You can use generator on node v0.12+ with --harmony option
 ```js
-var conn = yield memdb.connect();
+var conn = yield memdb.connect(opts);
 ```
 Or use promise on previous node version
 ```js
-memdb.connect().then(function(conn){
+memdb.connect(opts).then(function(conn){
     // use conn here
 });
 ```
 The following is __incorrect__
 ```js
-var conn = memdb.connect(); //DO NOT DO THIS!
+var conn = memdb.connect(opts); //DO NOT DO THIS!
 ```
 
-## memdb
-```js
-var memdb = require('memdb');
+## memdb binaries
+
+#### memdbd
+The memdb server
+
+Usage
+```
+memdbd --shard=[shardId] [options]
 ```
 
-#### memdb.startServer(opts)
-Start a memdb shard with [in-process mode](Guide#in-process-mode)
-
-* `opts.shard` - shardId. Must unique and immutable for each shard
-* `opts.backend` - Global backend storage, all shards must connect to the same mongodb (or mongodb cluster)
-```js
-{
-    engine : 'mongodb', // Currently only support mongodb
-    url : 'mongodb://localhost/memdb-test', // mongodb connect string
-    options : {...} // mongodb connect options
-}
-```
-* `opts.locking` - Global redis for locking, all shards must connect to the same redis (or redis cluster)
-```js
-{host : '127.0.0.1', port : 6379, db : 0}
-```
-* `opts.event` - Global redis for event, all shards must connect to the same redis
-```js
-{host : '127.0.0.1', port : 6379, db : 0}
-```
-* `opts.slave` - Data replication redis, one redis instance per shard
-```js
-{host : '127.0.0.1', port : 6379, db : 1}
-```
-* `opts.collections`(Optional) - `{collectionName : config}`. Please refer to [collection config](#collection-config)
-* `opts.persistentDelay`(Optional) - number in ms, default 60,000. Delay for flush changes to backend storage, set it to large value to improve performance if the data delay in backend storage is not an issue.
-* `opts.idleTimeout`(Optional) - number in ms, default 600,000. Idle time before document is removed from memory. Larger value can improve performance but use more memory. Set it to large value if the documents accessed via this hard is limited. Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
-* `opts.memoryLimit`(Optional) - number in MB, default 1024. GC will be triggered when memory usage reach this limit. GC can be very heavy, please adjust idleTimeout to avoid GC.
-* `opts.backendLockRetryInterval`(Optional) - number in ms. Retry interval for shard request a doc which currently owned by other shards. Recommend 50ms for <=32 shards, 100ms for 32-128 shards, 200ms for >=128 shards
-* `opts.disableSlave`(Optional) - true/false. Disable redis replica, DO NOT turn on this in production.
+Options
+* `--shard`(required) - shardId to start
+* `--conf` - path. Memdb config file path. If not specified, the following paths will be searched in order [~/.memdb.js, /etc/memdb.js]
+* `--daemon` - start as daemon
+* `--help` - display help
 
 Example
-```js
-yield memdb.startServer({
-    shard : 's1',
-    backend : {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'},
-    redis : {host : '127.0.0.1', port : 6379},
-    slave : {host : '127.0.0.1', port : 6379, db : 1},
-});
+```
+memdbd --shard=s1 --conf=memdb.js --daemon
 ```
 
-#### memdb.stopServer()
-Stop the memdb server
+To shutdown server, just press ^C when in console mode, or send signal kill to the process when in daemon mode.
+
+
+#### .memdb.js
+Memdb server config file
 
 ```js
-yield memdb.stopServer();
+/*
+ * MemDB config template
+ *
+ * Please modify it on your needs
+ * copy this file to /etc/memdb.js or ~/.memdb.js
+ *
+ * This is plain javascript, you can add any js code here, just export the config
+ */
+
+module.exports = {
+    // *** global settings for all shards ***
+
+    // Global backend storage, all shards must connect to the same mongodb (cluster)
+    backend : {
+        engine : 'mongodb', // should be 'mongodb'
+        url : 'mongodb://localhost/memdb-test', // mongodb connect string
+        options : {}, // mongodb connect options
+    },
+
+    // Global locking redis, all shards must connect to the same redis (cluster)
+    locking : {
+        host : '127.0.0.1',
+        port : 6379,
+        db : 0,
+    },
+
+    // Global event redis, all shards must connect to the same redis
+    event : {
+        host : '127.0.0.1',
+        port : 6379,
+        db : 0,
+    },
+
+    // Data replication redis, one redis instance for each shard
+    // You can override this in shard settings to choice different slave for each shard
+    slave : {
+        host : '127.0.0.1',
+        port : 6379,
+        db : 1,
+    },
+
+    // Log settings
+    log : {
+        // Log file path
+        path : '/tmp',
+        // Log Level (one of 'ALL', 'TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR')
+        // Please set to WARN on production
+        level : 'WARN',
+    },
+
+    // Promise settings
+    promise : {
+        // Enable long stack trace, disable it on production
+        longStackTraces : false,
+    },
+
+    // Delay for flush changes to backend storage
+    // set it to large value to improve performance if the data delay in backend storage is not an issue.
+    persistentDelay : 300000, // number in ms, default 300,000
+
+    // Idle time before document is removed from memory.
+    // Larger value can improve performance but use more memory.
+    // Set it to large value if the documents accessed via this hard is limited.
+    // Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
+    idleTimeout : 600000, // number in ms, default 600,000
+
+    // GC will be triggered when memory usage reach this limit
+    // GC can be very heavy, please adjust idleTimeout to avoid GC.
+    memoryLimit : 1024, // number in MB, default 1024
+
+    // Disable redis replica, DO NOT turn on this in production.
+    disableSlave : false, // default false
+
+
+
+    // Collection settings, modify it on your need
+    collections : {
+        // Collection name
+        player : {
+            // Index setting, modify it on your need
+            indexes : [
+                {
+                    // Index keys
+                    keys : ['areaId'],
+                    // Value exclude from index. Values like '', -1 occurs too often, which can make the index too large.
+                    // 'null' or 'undefined' is ignored by default.
+                    valueIgnore : {
+                        areaId : ['', -1],
+                    },
+                },
+                {
+                    // Index keys (compound index)
+                    keys : ['deviceType', 'deviceId'],
+                    // Unique constraint for the index
+                    unique : true,
+                },
+            ]
+        }
+    },
+
+
+    // *** Shard specific settings ***
+
+    // This will override global settings on specifid shard
+    shards : {
+        // shardId
+        s1 : {
+            // server IP
+            host : '127.0.0.1',
+            // listen port
+            port : 31017,
+            // bind Ip
+            bindIp : '0.0.0.0',
+
+            // Add any shard specific settings here
+            // slave : {
+            //     host : '127.0.0.1',
+            //     port : 6379,
+            //     db : 1,
+            // },
+        },
+
+        // Add more shards
+        s2 : {
+            host : '127.0.0.1',
+            port : 31018,
+        },
+    }
+};
+
 ```
 
-#### memdb.connect([opts]) -> connection
+#### memdb
+Memdb interactive shell
+
+The shell is just a [nodejs repl](https://nodejs.org/api/repl.html), you can use all features provided by nodejs repl
+
+Start the shell
+```
+memdb -h127.0.0.1 -p31017
+```
+
+Play with shell
+```js
+memdb> db.insert('player', {_id : 1, name : 'rain'}) // insert a doc to 'player' collection
+'1'
+memdb> db.find('player', 1)  // find doc by id
+{ _id: '1', name: 'rain' }
+memdb> db.commit() // commit changes
+true
+memdb> db.update('player', 1, {$set : {name : 'snow'}}) // update doc
+1
+memdb> db.find('player', 1, 'name')
+{ name: 'snow' }
+memdb> db.rollback() // rollback changes
+true
+memdb> db.find('player', 1, 'name')
+{ name: 'rain' }
+memdb> db.remove('player', 1) // remove doc
+1
+memdb> db.commit()
+true
+memdb> ^D (to exit)
+```
+
+
+#### memdbindex
+
+Memdb index build tool. 
+To update index on a non-empty database, or fix corrupted index data.
+
+__You must shutdown all shards before running memdbindex__
+
+Usage
+```
+memdbindex [rebuild | drop] [options]
+```
+
+Options
+* `--conf` - Memdb config file path
+* `--coll` - collection name
+* `--keys` - index keys, split with '.'
+
+Example
+```
+memdbindex rebuild --conf=memdb.js --coll=player --keys=areaId
+// The speicifed index on coll and keys must defined in memdb.js
+
+memdbindex drop --coll=player --keys=areaId
+```
+
+
+## memdb-client
+Memdb nodejs client library
+
+```js
+var memdb = require('memdb-client');
+```
+
+#### memdb.connect(opts) -> connection
 Connect to memdb server
 
-* `opts` (Optional) - Connect to in-process server If opts is not specified, otherwise connect to standalone server
+* `opts` - Connect options
 ```js
 { 
    host : '127.0.0.1',
-   port : 3000,
+   port : 31017,
 }
 ```
 * Returns: `connection`
 
 Example
 ```js
-// Connect to in-process server
-var conn = yield memdb.connect();
-
-// Connect to standalone server
-var conn = yield memdb.connect({host : '127.0.0.1', port : 3000});
+var conn = yield memdb.connect({host : '127.0.0.1', port : 31017});
 ```
 
 #### memdb.autoConnect(opts) -> autoConnection
 Get autoConnection to memdb server
 
-* `opts.shards` (Optional) - Connect to in-process server If opts.shards is not specified, otherwise connect to standalone servers
+* `opts.shards` - Specify all shards host and port
 ```js
 {
-    shardId1 : {host : '127.0.0.1', port : 3000},
-    shardId2 : {host : '127.0.0.1', port : 3001},    
+    shardId1 : {host : '127.0.0.1', port : 31017},
+    shardId2 : {host : '127.0.0.1', port : 31018},
 }
 ```
 * Returns: `autoConnection`
 
 Example
 ```js
-// Connect to in-process server
-var autoconn = yield memdb.autoConnect();
-
-// Connect to standalone server
 var shards = {
-    s1 : {host : '127.0.0.1', port : 3000},
-    s2 : {host : '127.0.0.1', port : 3001},
+    s1 : {host : '127.0.0.1', port : 31017},
+    s2 : {host : '127.0.0.1', port : 31018},
 };
 var autoconn = yield memdb.autoConnect({shards : shards});
 ```
@@ -185,7 +346,7 @@ var mdbgoose = memdb.goose;
 ## Connection
 [connection](Guide#connection) to memdb server
 ```js
-var conn = yield memdb.connect();
+var conn = yield memdb.connect({host : '127.0.0.1', port : 31017});
 ```
 
 #### conn.collection(name) -> collection (sync)
@@ -222,7 +383,12 @@ yield conn.close();
 ## AutoConnection
 [autoConnection](Guide#autoconnection) to memdb server
 ```js
-var autoconn = memdb.autoConnect();
+var autoconn = yield memdb.autoConnect({
+    shards : {
+        s1 : {host : '127.0.0.1', port : 31017},
+        s2 : {host : '127.0.0.1', port : 31018},
+    }
+});
 ```
 
 #### autoconn.collection(name) -> collection (sync)
@@ -233,13 +399,13 @@ Get [collection](Guide#collection) by name
 var collection = yield autoconn.collection('player');
 ```
 
-#### autoconn.transaction(func[, shardId]) -> result
+#### autoconn.transaction(func, shardId) -> result
 Execute func in a [transaction](Guide#concurrencylockingtransaction), auto commit on success or rollback on error.
 
 The code inside func must be (domain)[https://nodejs.org/api/domain.html] safe.
 
 * `func` - The function to execute, it must return a promise
-* shardId - Specify shard to execute (Required in standalone mode)
+* shardId - Specify shard to execute (required when you have multiple shards)
 * Returns: return whatever func returns
 
 Generator style
@@ -249,7 +415,7 @@ try{
         // Make queries here
         yield autoconn.collection('player').insert({_id : 1, name : 'rain'});
         return yield autoconn.collection('player').find(1);
-    }));
+    }), 's1');
 }
 catch(err){
     // Handle Error
@@ -265,17 +431,12 @@ return autoconn.transaction(function(){
     .then(function(){
         return autoconn.collection('player').find(1);
     });
-})
+}, 's1')
 .then(function(ret){
     // ret is player
 }, function(err){
     // Handle error
 });
-```
-
-Standalone mode
-```js
-yield autoconn.transaction(func, shardId);
 ```
 
 
@@ -290,33 +451,6 @@ yield autoconn.close();
 [Collection](Guide#collection) of documents
 ```
 var coll = conn.collection(name); //Sync API
-```
-
-#### Collection config
-Config for each collection, such as index information. Collection config is passed to startServer opts on server start.
-
-* `indexes` - [index, index]
- - `index.keys` - [key]. fields to index, you can specify compound index.
- - `index.unique` - true/false. Unique constraint for the index. 
- - `index.valueIgnore` - {key : [value]}. Values that exclude from index. [Explanation](Guide#query-and-index).
-
-Example
-```js
-{
-    "indexes" : [
-        {
-            "keys" : ["areaId"],
-            "unique" : false,
-            "valueIgnore" : {
-                "areaId" : ["", -1]
-            }
-        },
-        {
-            "keys" : ["deviceType", "deviceId"], //A compound index
-            "unique" : true
-        }
-    ]
-}
 ```
 
 #### coll.find(queryOrId[, fields][, opts]) -> document(s)
@@ -470,13 +604,9 @@ Specify the target servers, you must call connect before start any transaction.
 Please refer to [memdb.autoConnect](#memdbautoconnectopts---autoconnection)
 
 ```js
-// In-process server
-yield mdbgoose.connectAsync();
-
-// Stand-alone server
 var shards = {
-    s1 : {host : '127.0.0.1', port : 3000},
-    s2 : {host : '127.0.0.1', port : 3001},
+    s1 : {host : '127.0.0.1', port : 31017},
+    s2 : {host : '127.0.0.1', port : 31018},
 };
 
 yield mdbgoose.connectAsync({shards : shards});
@@ -496,17 +626,11 @@ Execute func in a transaction, please refer to [autoconn.transaction](#autoconnt
 yield mdbgoose.transactionAsync(P.coroutine(function*(){
     var doc = yield Model.findAsync(...);
     yield doc.saveAsync();
-}));
+}), 's1');
 ```
 
 #### mdbgoose.genCollectionConfig() -> collectionsConfig (sync)
-Parse memdb collections config from mdbgoose schema. This is useful when you want to define indexes in schema.
-
-```js
-var config = {...};
-config.collections = mdbgoose.genCollectionConfig();
-yield memdb.startServer(config);
-```
+Generate memdb collections config from mdbgoose schema. This is useful when you want to define indexes in schema.
 
 #### Model.find
 Please refer to [coll.find](#collfindqueryorid-fields-opts---documents)
@@ -537,18 +661,8 @@ Please refer to [coll.findByIdReadOnly](#collfindbyidreadonlyid-fields-opts---do
 
 #### Indexes
 
-ensureIndex is NOT supported. 
-
-Memdb does not store any index definition. Indexes are defined in options which pass to `memdb.startServer`. Please refer to [genCollectionConfig]().
-
-Secondary indexes is NOT supported
-
-##### indexIgnore
-Exclude some common values from index. Values like '', -1 occurs too often, which can make the index too large.
-Value 'null' or 'undefined' is ignored by default.
-```js
-name : {type : String, indexIgnore: ['', -1]};
-```
+You should define index on [.memdb.js](#memdbjs).
+Live index change is NOT supported.
 
 #### Types
 The following types are supported
@@ -564,7 +678,7 @@ The following types are NOT supported
 * ObjectId
 
 ### Queries
-MemDB support only field-value pair in query, and the queried fields must be declared as index. If you want more complex query, please refer to [Access backend MongoDB]()
+MemDB support only field-value pair in query, and the queried fields must be declared as index. If you want more complex query, please refer to [access backend mongodb](#access-backend-mongodb)
 
 ```js
 Model.find({_id : 1}); //OK!
@@ -581,145 +695,3 @@ The API you can use is below, original mongoose API is renamed with 'Mongo' suff
 * Model.find -> Model.findMongo
 * Model.findOne -> Model.findOneMongo
 * Model.findById -> Model.findByIdMongo
-
-## StandAlone Mode
-Start memdb server in [Standalone mode](Guide#standalone-mode)
-```
-node app/server.js --shard=s1 --conf=./memdb.json
-```
-
-#### Command line arguments
-* `--shard`(required) - shardId to start
-* `--conf` - path. Specify config file path. If not specified, the following paths will be searched in order  [./memdb.json, ~/.memdb.json, /etc/memdb.json]
-* `--daemon` - start as daemon
-* `--help` - display help
-
-#### memdb.json
-```js
-{
-    // Global settings for all shards
-
-    //log config
-    "log" : {
-        "path" : "/tmp",
-        "level" : "DEBUG"
-    },
-
-    //promise config
-    "promise" : {
-        "longStackTraces" : true
-    },
-
-    //collections config
-    "collections" : {
-        "player" : {
-            "indexes" : [
-                {
-                    "keys" : ["areaId"],
-                    "unique" : false,
-                    "valueIgnore" : {
-                        "areaId" : ["", -1]
-                    }
-                },
-                {
-                    "keys" : ["deviceType", "deviceId"],
-                    "unique" : true
-                }
-            ]
-        }
-    },
-
-    // Shard specific config, will override global setting
-
-    "shards" : {      
-        "s1" : { // shardId
-            "host" : "127.0.0.1", //server address
-            "port" : 3000, // server port            
-            "backend" : { // backend storage config
-                "engine" : "mongodb",
-                "url" : "mongodb://localhost/memdb-test",
-                "options" : {}
-            },            
-            "locking" : { // locking redis config
-                "host" : "127.0.0.1",
-                "port" : 6379,
-                "db" : 0
-            },        
-            "event" : { // event redis config
-                "host" : "127.0.0.1",
-                "port" : 6379,
-                "db" : 1
-            },            
-            "slave" : { // slave redis config
-                "host" : "127.0.0.1",
-                "port" : 6379,
-                "db" : 2               
-            },
-
-            "logger" : { // Override global setting
-                "path" : "/tmp",
-                "level" : "INFO"
-            }
-        },
-
-        "s2" : {
-            "host" : "127.0.0.1",
-            "port" : 3001,
-            "backend" : { // backend storage config
-                "engine" : "mongodb",
-                "url" : "mongodb://localhost/memdb-test",
-                "options" : {}
-            },            
-            "locking" : { // locking redis config
-                "host" : "127.0.0.1",
-                "port" : 6379,
-                "db" : 0
-            },        
-            "event" : { // event redis config
-                "host" : "127.0.0.1",
-                "port" : 6379,
-                "db" : 1
-            },            
-            "slave" : { // slave redis config
-                "host" : "127.0.0.1",
-                "port" : 6379,
-                "db" : 3               
-            }
-        }
-    }
-}
-```
-
-## Offline Scripts
-Database maintenance scripts. You must __shutdown all shards before running offline scripts__
-
-```js
-var offlinescripts = require('memdb').offlinescripts;
-
-yield offlinescripts.xxxx();
-```
-
-#### rebuildIndex(backendConf, collName, keys, opts)
-Rebuild index data. To update index on a non-empty database, or fix corrupted index data.
-
-* `backendConf` - backend config. The backend used in your memdb cluster.
-* `collName` - collection name
-* `keys` - index keys
-* `opts` - index opts
-
-```js
-var backend = {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'};
-yield offlinescripts.rebuildIndex(backend, 'player', 'key1 key2', {unique : true});
-```
-
-#### dropIndex(backendConf, collName, keys)
-Drop existing index data.
-
-* `backendConf` - backend config. The backend used in your memdb cluster.
-* `collName` - collection name
-* `keys` - index keys
-
-```js
-var backend = {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'};
-yield offlinescripts.dropIndex(backend, 'player', 'areaId');
-```

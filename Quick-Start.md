@@ -1,57 +1,167 @@
+## Quick Start
+
 ### Install Dependencies
 
-* Install [Node.js v0.12](https://nodejs.org/download/)
+* Install [Node.js >=v0.10](https://nodejs.org/download/)
 
 * Install [Redis](http://redis.io/download)
 
 * Install [MongoDB](https://www.mongodb.org/downloads)
 
-### A Quick Sample
+### Install MemDB
 
-```javascript
-var memdb = require('memdb');
+* Install memdb
+```
+sudo npm install -g memdb-server
+```
+
+* Modify settings in `.memdb.js` on your need
+
+* Start memdb server
+```
+memdbd --shard=[shardId] [--daemon]
+// Start more shards on your need
+```
+
+* To stop the server, just press ^C on console mode, or send signal kill on daemon mode
+
+
+### Play with memdb shell
+
+```js
+$ memdb -h 127.0.0.1 -p 31017 // specify the shard's host and port to connect
+MemDB shell
+connected to 127.0.0.1:31017
+memdb> db.insert('player', {_id : 1, name : 'rain'}) // insert a doc to 'player' collection
+'1'
+memdb> db.find('player', 1)  // find doc by id
+{ _id: '1', name: 'rain' }
+memdb> db.commit() // commit changes
+true
+memdb> db.update('player', 1, {$set : {name : 'snow'}}) // update doc
+1
+memdb> db.find('player', 1, 'name')
+{ name: 'snow' }
+memdb> db.rollback() // rollback changes
+true
+memdb> db.find('player', 1, 'name')
+{ name: 'rain' }
+memdb> db.remove('player', 1) // remove doc
+1
+memdb> db.commit()
+true
+memdb> ^D (to exit)
+```
+
+### Nodejs client using AutoConnection
+
+AutoConnection manages a pool of connections for each shard, execute transacion on specified shard, and auto commit on transaction complete or rollback on failure.
+
+```js
+// npm install memdb-client
+// run with node >= 0.12 with --harmony option
+// first start memdb shards 's1' on localhost:31017, 's2' on localhost:31018.
+
+var memdb = require('memdb-client');
+// just bluebird promise
+var P = memdb.Promise;
+
+var main = P.coroutine(function*(){
+    // All database access should via this autoconn object, you can preserve autoconn object in a global module that can be accessed anywhere
+    var autoconn = yield memdb.autoConnect({
+        shards : { // Specify all shards here
+            s1 : {host : '127.0.0.1', port : 31017},
+            s2 : {host : '127.0.0.1', port : 31018},
+        }
+    });
+
+    var doc = {_id : '1', name : 'rain', level : 1};
+
+    // Get player collection object
+    var Player = autoconn.collection('player');
+
+    // Make a transaction in shard s1
+    yield autoconn.transaction(P.coroutine(function*(){
+        // Upsert a doc (update if exist, insert if not exist)
+        yield Player.update(doc._id, doc, {upsert : true});
+        // Find the doc
+        var ret = yield Player.find(doc._id);
+        console.log(ret); // {_id : '1', name : 'rain', level : 1}
+    }), 's1'); // Auto commit after transaction
+
+    try{
+        // Make another transaction in shard s1
+        yield autoconn.transaction(P.coroutine(function*(){
+            // Update doc with $set modifier
+            yield Player.update(doc._id, {$set : {level : 2}});
+            // Find the changed doc with specified field
+            var ret = yield Player.find(doc._id, 'level');
+            console.log(ret); // {level : 2}
+            // Exception here!
+            throw new Error('Oops!');
+        }), 's1');
+    }
+    catch(err){ // Catch the exception
+        // Change is rolled back
+        yield autoconn.transaction(P.coroutine(function*(){
+            var ret = yield Player.find(doc._id, 'level');
+            console.log(ret); // {level : 1}
+        }), 's1');
+    }
+
+    // Make transcation in another shard
+    // Since we just accessed this doc in s1, the doc will 'fly' from shard s1 to s2
+    // In real production you should avoid these kind of data 'fly' by routing transaction to proper shard
+    yield autoconn.transaction(P.coroutine(function*(){
+        yield Player.remove(doc._id);
+    }), 's2');
+
+    // Close all connections
+    yield autoconn.close();
+});
+
+if (require.main === module) {
+    main().finally(process.exit);
+}
+```
+
+
+### Nodejs client using MdbGoose
+
+Mdbgoose is the 'mongoose' for memdb
+
+```js
+// npm install memdb-client
+// run with node >= 0.12 with --harmony option
+// first start memdb shards 's1' on localhost:31017
+
+var memdb = require('memdb-client');
+var P = memdb.Promise;
 var mdbgoose = memdb.goose;
-var P = require('bluebird');
-
-// memdb's config
-var config = {
-    //shard Id (Must unique and immutable for each shard)
-    shardId : 's1',
-    // Global backend storage, all shards must connect to the same mongodb (or mongodb cluster)
-    backend : {engine : 'mongodb', url : 'mongodb://localhost/memdb-test'},
-    // Global locking redis, all shards must connect to the same redis (or redis cluster)
-    locking : {host : '127.0.0.1', port : 6379, db : 0},
-    // Global event redis, all shards must connect to the same redis
-    event : {host : '127.0.0.1', port : 6379, db : 0},
-    // Data replication redis, one redis instance for each shard
-    slave : {host : '127.0.0.1', port : 6379, db : 1},
-};
 
 // Define player schema
 var playerSchema = new mdbgoose.Schema({
     _id : String,
     name : String,
-    areaId : {type : Number, index : true, indexIgnore : [-1]},
-    deviceType : {type : Number, indexIgnore : [-1]},
-    deviceId : {type : String, indexIgnore : ['']},
+    areaId : Number,
+    deviceType : Number,
+    deviceId : String,
     items : [mdbgoose.SchemaTypes.Mixed],
 }, {collection : 'player'});
-// Define a compound unique index
-playerSchema.index({deviceType : 1, deviceId : 1}, {unique : true});
-
 // Define player model
 var Player = mdbgoose.model('player', playerSchema);
 
 var main = P.coroutine(function*(){
-    // Parse mdbgoose schema to collection config
-    config.collections = mdbgoose.genCollectionConfig();
-    // Start a memdb shard with in-process mode
-    yield memdb.startServer(config);
+    // Connect to memdb
+    yield mdbgoose.connectAsync({
+        shards : { // specify all shards here
+            s1 : {host : '127.0.0.1', port: 31017},
+        }
+    });
 
-    // Connect to in-process server
-    yield mdbgoose.connectAsync();
-    // Execute in a transaction
+    // Make a transaction in s1
     yield mdbgoose.transactionAsync(P.coroutine(function*(){
+
         var player = new Player({
             _id : 'p1',
             name: 'rain',
@@ -60,15 +170,22 @@ var main = P.coroutine(function*(){
             deviceId : 'id1',
             items : [],
         });
+
         // insert a player
         yield player.saveAsync();
+
         // find player by id
-        console.log(yield Player.findAsync('p1'));
+        var doc = yield Player.findAsync('p1');
+        console.log('%j', doc);
+
         // find player by areaId, return array of players
-        console.log(yield Player.findAsync({areaId : 1}));
+        // index for areaId should be configured in memdb.json
+        var docs = yield Player.findAsync({areaId : 1});
+        console.log('%j', docs);
+
         // find player by deviceType and deviceId
+        // a compound index should be configured in memdb.json
         player = yield Player.findOneAsync({deviceType : 1, deviceId : 'id1'});
-        console.log(player);
 
         // update player
         player.areaId = 2;
@@ -76,23 +193,11 @@ var main = P.coroutine(function*(){
 
         // remove the player
         yield player.removeAsync();
-    }));
 
-    // stop memdb server
-    yield memdb.stopServer();
+    }), 's1');
 });
 
 if (require.main === module) {
-    main().catch(console.error).finally(process.exit);
+    main().finally(process.exit);
 }
 ```
-
-__Run the sample__
-```
-npm install memdb bluebird
-node --harmony sample.js
-```
-
-__Become a cluster__
-
-Just start more shards with __same backend and redis config__, and they will automatically become a MemDB cluster.
