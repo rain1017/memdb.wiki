@@ -6,6 +6,7 @@
     - [memdbd](#memdbd)
     - [.memdb.js](#memdbjs)
     - [memdb](#memdb)
+    - [memdbcluster](#memdbcluster)
     - [memdbindex](#memdbindex)
 - [memdb-client](#memdb-client)
     - [memdb.connect(opts) -> connection](#memdbconnectopts---connection)
@@ -264,6 +265,32 @@ memdb> ^D (to exit)
 ```
 
 
+#### memdbcluster
+
+Start memdb in cluster mode
+
+When using memdbcluster, make sure you have ssh permission (without password) on all servers, 
+and the memdb version, install folder, config files are __all same__ in all servers
+
+Usage
+```
+memdbcluster [start | stop | status] [--conf=.memdb.js] [--shard=shardId]
+```
+
+Options
+* `--conf` - Memdb config file path
+* `--shard`(Optional) - Specify shardId. Will operate on all shards if not specified
+
+Example
+```
+memdbcluster start
+
+memdbcluster stop --shard=s1
+
+memdbcluster status --conf=.memdb.js --shard=s1
+```
+
+
 #### memdbindex
 
 Memdb index build tool. 
@@ -284,7 +311,7 @@ Options
 Example
 ```
 memdbindex rebuild --conf=memdb.js --coll=player --keys=areaId
-// The speicifed index on coll and keys must defined in memdb.js
+// The specified index on coll and keys must defined in memdb.js
 
 memdbindex drop --coll=player --keys=areaId
 ```

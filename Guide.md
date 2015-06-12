@@ -21,6 +21,7 @@
   - [Query and index](#query-and-index)
     - [Index update](#index-update)
   - [Mdbgoose](#mdbgoose)
+- [Further read](#further-read)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
@@ -81,7 +82,7 @@ Internal use for global event mechanism, based on Redis.
 
 ### Shard Replica (Redis)
 
-Each shard use one redis as data replication. You can add more (redis replication)[http://redis.io/topics/replication] too the slave.
+Each shard use one redis as data replication. You can add more [redis replication](http://redis.io/topics/replication) too the slave.
 
 All commited data can be restored after shard failure.
 
@@ -112,13 +113,13 @@ A connection to shard, like traditional database's connection.
 Due to node's async nature, connection is not concurrency safe, DO NOT share connection in different API handlers which may run concurrently, we suggest you use AutoConnection instead.
 
 ```js
-var conn = yield memdb.connect();
+var conn = yield memdb.connect({host : '127.0.0.1', port: 31017});
 yield conn.collection('player').find(id);
 ```
 
 ### AutoConnection
 
-AutoConnection manages a pool of connections for each shard, execute transacion on specified shard, and auto commit on transaction complete or rollback on failure.
+AutoConnection manages a pool of connections for each shard, execute transaction on specified shard, and auto commit on transaction complete or rollback on failure.
 
 AutoConnection use [domain](nodejs.org/api/domain.html) (to determine which transaction scope you're currently in). User must ensure the code in transaction scope is domain safe.
 
@@ -181,3 +182,7 @@ To update index in a non-empty database, you should first shutdown all shards, a
 ### Mdbgoose
 
 Mdbgoose is the 'mongoose' for memdb, actually its modified from [mongoose](http://mongoosejs.com/). You can leverage must power of mongoose for object modeling, just use it like you were using mongoose!
+
+
+## Further read
+Please read [API reference](API-Reference) carefully for detailed usage.
