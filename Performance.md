@@ -14,8 +14,8 @@ The following data is tested on AWS c4.2xlarge(Intel Xeon 2.9G), Ubuntu 14.04, N
 
 Test item   | Rate
 ----------- | -----------
-Transaction (1 shard) | 2600/s
-In transaction query (1 shard) | 7200/s
-Transaction (2 shards) | 2800/s (bottleneck is client)
-Transaction (2 shards random route) | 1800/s
-Transaction with index (1 shard) | 1300/s
+operations (1 shard) | 20,000/s
+transactions(with 1op) (1 shard) | 5,200/s
+transactions(with 10op) (1 shard) | 1,400/s
+operations with index (1 shard) | 17,000/s
+transactions(with 1op) (2 shards random route) | 2,100/s
