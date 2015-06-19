@@ -1,6 +1,7 @@
 ## Performance optimize guide
 
-Access the same data from the same shard if possible
+Access the same data from the same shard if possible.
+If there is any indexed fields, access docs that has same index value from the same shard.
 
 In production environment, make sure
 * Set log level to WARN

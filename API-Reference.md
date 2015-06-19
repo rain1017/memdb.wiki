@@ -219,21 +219,21 @@ module.exports = {
     // These settings are unstable and may change in later version
 
     // Delay for flush changes to backend storage
-    // set it to large value to improve performance if the data delay in backend storage is not an issue.
-    persistentDelay : 300 * 1000, // number in ms, default 300,000
+    // Set it to large value to improve performance if the data delay in backend storage is not an issue.
+    // persistentDelay : 600 * 1000, // number in ms, default 10 min. 0 indicates never
 
     // Idle time before document is removed from memory.
     // Larger value can improve performance but use more memory.
-    // Set it to large value if the documents accessed via this hard is limited.
+    // Set it to large value if the documents accessed via this shard is limited.
     // Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
-    idleTimeout : 600 * 1000, // number in ms, default 600,000
+    // idleTimeout : 3600 * 1000, // number in ms, default 1 hour. 0 indicates never
 
     // GC will be triggered when memory usage reach this limit
     // GC can be very heavy, please adjust idleTimeout to avoid GC.
-    memoryLimit : 1024, // number in MB, default 1024
+    // memoryLimit : 1024, // number in MB, default 1024
 
     // Disable redis replica, DO NOT turn on this in production.
-    disableSlave : false, // default false
+    // disableSlave : false, // default false
 };
 
 ```
@@ -729,3 +729,22 @@ The API you can use is below, original mongoose API is renamed with 'Mongo' suff
 * Model.find -> Model.findMongo
 * Model.findOne -> Model.findOneMongo
 * Model.findById -> Model.findByIdMongo
+
+## Restrictions
+
+#### Memory Limit
+Node has memory limition of about 1.4GB
+Each shard has heap limit of 1GB, which can load about 500k documents (larger docs can speed more memory), documents will flush back to backend storage when memory exceed this limit (this will slow down performance), please adjust idleTimeout parameter to balance memory usage and performance.
+
+#### Collection name
+Collection name can not contain with '$' or begin with 'system.'
+
+#### field name
+Field name can not start with '$' or contains '.'
+
+#### request length
+Each request message can not exceed 1MB after json encoded
+
+#### document length
+Document can not exceed 1MB after json encoded
+

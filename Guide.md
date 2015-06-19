@@ -60,7 +60,7 @@ Each shard hold a part of data in local memory (just like cache). Data has been 
 
 When the data being requested is already in this shard, a fast in memory operation will be made. Otherwise, the shard will first sync the data from the current holder shard (or from backend storage if no shard owns the data). 
 
-You should always access same data from the same shard if possible, which will maximize the performance.
+To maximize performance, you should always access same data from the same shard if possible. (If there is any indexed fields, access docs that has same index value from the same shard)
 
 ### Global Backend Storage (MongoDB)
 
