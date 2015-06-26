@@ -125,13 +125,6 @@ module.exports = {
         db : 0,
     },
 
-    // Global event redis, all shards must connect to the same redis
-    event : {
-        host : '127.0.0.1',
-        port : 6379,
-        db : 0,
-    },
-
     // Data replication redis, one redis instance for each shard
     // You can override this in shard settings to choice different slave for each shard
     slave : {
@@ -197,7 +190,9 @@ module.exports = {
             // listen port
             port : 31017,
             // bind Ip
-            bindIp : '0.0.0.0',
+            // DO NOT bind to localhost when deploy on multiple servers
+            // make sure servers can communicate with each other            
+            bind : '0.0.0.0',
 
             // Add any shard specific settings here
             // slave : {
@@ -226,7 +221,7 @@ module.exports = {
     // Larger value can improve performance but use more memory.
     // Set it to large value if the documents accessed via this shard is limited.
     // Do not access too many different documents in a short time, which may exhault memory and trigger heavy GC operation.
-    // idleTimeout : 3600 * 1000, // number in ms, default 1 hour. 0 indicates never
+    // idleTimeout : 1800 * 1000, // number in ms, default 30 min. 0 indicates never
 
     // GC will be triggered when memory usage reach this limit
     // GC can be very heavy, please adjust idleTimeout to avoid GC.
@@ -234,6 +229,12 @@ module.exports = {
 
     // Disable redis replica, DO NOT turn on this in production.
     // disableSlave : false, // default false
+    
+    // Slow query time
+    // slowQuery : 2000, // number in ms. default 2000
+
+    // Turn on heapdump module (https://www.npmjs.com/package/heapdump)
+    // heapdump : false, // default false    
 };
 
 ```

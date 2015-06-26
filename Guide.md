@@ -9,7 +9,6 @@
   - [Shard](#shard)
   - [Global Backend Storage (MongoDB)](#global-backend-storage-mongodb)
   - [Global Locking (Redis)](#global-locking-redis)
-  - [Global Event (Redis)](#global-event-redis)
   - [Shard Replica (Redis)](#shard-replica-redis)
   - [Frontend Server](#frontend-server)
 - [Database Concepts](#database-concepts)
@@ -21,6 +20,14 @@
   - [Query and index](#query-and-index)
     - [Index update](#index-update)
   - [Mdbgoose](#mdbgoose)
+- [Scaling and High availability](#scaling-and-high-availability)
+  - [Scaling](#scaling)
+    - [Mongodb scaling](#mongodb-scaling)
+    - [Redis scaling](#redis-scaling)
+  - [High availability](#high-availability)
+    - [Recover from MemDB shard failure](#recover-from-memdb-shard-failure)
+    - [Mongodb HA](#mongodb-ha)
+    - [Redis HA](#redis-ha)
 - [Further read](#further-read)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
@@ -68,17 +75,9 @@ Center persistent storage, data in all shards will be eventually persistented to
 
 Currently only MongoDB is supported for backend engine.
 
-You can use [mongodb sharding](http://docs.mongodb.org/manual/tutorial/deploy-shard-cluster/) to horizontally scale up backend capacity. Just use _id as sharding key for every collection.
-
 ### Global Locking (Redis)
 
 Internal use for global locking mechanism, based on Redis.
-
-You can use [redis partitioning](http://redis.io/topics/partitioning) to horizontally scale up capacity.
-
-### Global Event (Redis)
-
-Internal use for global event mechanism, based on Redis.
 
 ### Shard Replica (Redis)
 
@@ -182,6 +181,35 @@ To update index in a non-empty database, you should first shutdown all shards, a
 ### Mdbgoose
 
 Mdbgoose is the 'mongoose' for memdb, actually its modified from [mongoose](http://mongoosejs.com/). You can leverage must power of mongoose for object modeling, just use it like you were using mongoose!
+
+
+## Scaling and High availability
+
+### Scaling
+MemDB can be simply scale up by adding more shards. You need to stop the cluster when modify memdb config.
+
+The backend storage and locking is global service, when system is huge, they may become bottleneck. 
+Thankfully both MongoDB and Redis support horizontal scale.
+
+#### Mongodb scaling
+You can use [mongodb sharding](http://docs.mongodb.org/manual/tutorial/deploy-shard-cluster/). Just use _id as sharding key for every collection.
+
+#### Redis scaling
+Please refer to [redis partitioning](http://redis.io/topics/partitioning), [twemproxy](https://github.com/twitter/twemproxy) is recommended.
+
+### High availability
+
+#### Recover from MemDB shard failure
+
+Currently we do not support automatic failover, this is the recover guide
+* If the memdb process is down, simply restart the shard process. You can make a monitor service to do this.
+* If the host VM is unrecoverable. Make sure the failed VM is disconnected from network before start failed shards in a new VM, if the new VM has different IP, you have to stop the cluster and modify memdb config.
+
+#### Mongodb HA
+[ReplicaSet](http://docs.mongodb.org/manual/core/replica-set-high-availability/) provide high availability using automatic failover.
+
+#### Redis HA
+[Redis Replication](http://redis.io/topics/replication) can be used for data replication.
 
 
 ## Further read
