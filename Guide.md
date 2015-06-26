@@ -182,6 +182,15 @@ To update index in a non-empty database, you should first shutdown all shards, a
 
 Mdbgoose is the 'mongoose' for memdb, actually its modified from [mongoose](http://mongoosejs.com/). You can leverage must power of mongoose for object modeling, just use it like you were using mongoose!
 
+## Performance optimize
+
+* Access same document from the same shard if possible. If there is any indexed fields, access documents that has same index value from the same shard.
+* Use findReadOnly instead of find if you only read document (without modifying or do modification depend on the doc).
+
+In production environment, make sure
+* Set log level to WARN
+* Disable promise longStackTraces
+* Turn off lineDebug in log4js.json
 
 ## Scaling and High availability
 
