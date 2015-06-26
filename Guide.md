@@ -20,6 +20,7 @@
   - [Query and index](#query-and-index)
     - [Index update](#index-update)
   - [Mdbgoose](#mdbgoose)
+- [Performance optimize](#performance-optimize)
 - [Scaling and High availability](#scaling-and-high-availability)
   - [Scaling](#scaling)
     - [Mongodb scaling](#mongodb-scaling)
@@ -207,6 +208,7 @@ You can use [mongodb sharding](http://docs.mongodb.org/manual/tutorial/deploy-sh
 Please refer to [redis partitioning](http://redis.io/topics/partitioning), [twemproxy](https://github.com/twitter/twemproxy) is recommended.
 
 ### High availability
+MemDB use redis as shard data replica, all commited data can be restored after shard failure.
 
 #### Recover from MemDB shard failure
 
