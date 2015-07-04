@@ -244,9 +244,22 @@ Memdb interactive shell
 
 The shell is just a [nodejs repl](https://nodejs.org/api/repl.html), you can use all features provided by nodejs repl
 
-Start the shell
+Usage:
+```
+memdb [options]
+```
+
+Options:
+* `-h, --host` - ip. shard ip
+* `-p, --port` - port. shard port
+* `-s, --shard` - shardId.
+* `-c, --conf` - path. config file path
+* `-h, --help`  display help
+
+Example:
 ```
 memdb -h127.0.0.1 -p31017
+memdb -s s1 -c .memdb.js
 ```
 
 Play with shell
@@ -282,8 +295,14 @@ and the memdb version, install folder, config files are __all same__ in all serv
 
 Usage
 ```
-memdbcluster [start | stop | status] [--conf=.memdb.js] [--shard=shardId]
+memdbcluster [command] [--conf=.memdb.js] [--shard=shardId]
 ```
+
+Commands
+* `start` - Start cluster
+* `stop` - Stop cluster
+* `status` - Show cluster status
+* `drop` - Drop all data
 
 Options
 * `--conf` - Memdb config file path
@@ -506,7 +525,7 @@ Find documents based on query.
 ```
 
 * `opts` - Find options
- - `opts.readonly` - true/false (false by default). Find in readonly mode, optimized for performance. It's suite for loading resources that changes less often. Please note that the returned document may not up-to-date, and you can not modify the returned document. You can call `coll.findReadOnly` to do the same thing.
+ - `opts.readonly` - true/false (false by default). Specify readonly if you only read document (without modifying or do modification depend on the doc), this is faster. You can call `coll.findReadOnly` to do the same thing.
  - `opts.limit` - number. Limit number of returned documents. 
 
 ```js
