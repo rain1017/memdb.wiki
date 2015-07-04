@@ -8,6 +8,6 @@
 
 ### [API Reference](API-Reference)
 
-### [Samples](sample)
+### [Samples](/rain1017/memdb/tree/master/sample)
 
 ### [FAQ](FAQ)
