@@ -4,7 +4,7 @@
 - [API Convention](#api-convention)
 - [memdb binaries](#memdb-binaries)
     - [memdbd](#memdbd)
-    - [.memdb.js](#memdbjs)
+    - [memdb.conf.js](#memdbconfjs)
     - [memdb](#memdb)
     - [memdbcluster](#memdbcluster)
     - [memdbindex](#memdbindex)
@@ -83,7 +83,7 @@ memdbd --shard=[shardId] [options]
 
 Options
 * `--shard`(required) - shardId to start
-* `--conf` - path. Memdb config file path. If not specified, the following paths will be searched in order [~/.memdb.js, /etc/memdb.js]
+* `--conf` - path. Memdb config file path. If not specified, the following paths will be searched in order [~/.memdb/memdb.conf.js, /etc/memdb.conf.js]
 * `--daemon` - start as daemon
 * `--help` - display help
 
@@ -95,7 +95,7 @@ memdbd --shard=s1 --conf=memdb.js --daemon
 To shutdown server, just press ^C when in console mode, or send signal kill to the process when in daemon mode.
 
 
-#### .memdb.js
+#### memdb.conf.js
 Memdb server config file
 
 ```js
@@ -103,7 +103,6 @@ Memdb server config file
  * MemDB config template
  *
  * Please modify it on your needs
- * copy this file to /etc/memdb.js or ~/.memdb.js
  *
  * This is plain javascript, you can add any js code here, just export the config
  */
@@ -259,7 +258,7 @@ Options:
 Example:
 ```
 memdb -h127.0.0.1 -p31017
-memdb -s s1 -c .memdb.js
+memdb -s s1 -c memdb.conf.js
 ```
 
 Play with shell
@@ -295,7 +294,7 @@ and the memdb version, install folder, config files are __all same__ in all serv
 
 Usage
 ```
-memdbcluster [command] [--conf=.memdb.js] [--shard=shardId]
+memdbcluster [command] [--conf=memdb.conf.js] [--shard=shardId]
 ```
 
 Commands
@@ -314,7 +313,7 @@ memdbcluster start
 
 memdbcluster stop --shard=s1
 
-memdbcluster status --conf=.memdb.js --shard=s1
+memdbcluster status --conf=memdb.conf.js --shard=s1
 ```
 
 
@@ -715,7 +714,7 @@ Please refer to [coll.findByIdReadOnly](#collfindbyidreadonlyid-fields-opts---do
 
 #### Indexes
 
-You should define index on [.memdb.js](#memdbjs).
+You should define index on [memdb.conf.js](#memdbconfjs).
 Live index change is NOT supported.
 
 #### Types
