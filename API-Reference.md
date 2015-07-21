@@ -753,8 +753,9 @@ Please refer to [coll.findByIdReadOnly](#collfindbyidreadonlyid-fields-opts---do
 
 #### Indexes
 
-You should define index on [memdb.conf.js](#memdbconfjs).
-Live index change is NOT supported.
+Index defined in model is for backend mongodb (If you like to make quries from backend mongodb, you can define proper indexes).
+
+For memdb index, you should define in [memdb.conf.js](#memdbconfjs), note that live index change is NOT allowed.
 
 #### Types
 The following types are supported

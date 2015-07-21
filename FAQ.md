@@ -4,12 +4,12 @@
 
 * __Do complex queries (like ordering)__
 
-> You can query directly from backend mongodb, but remember the query is __readonly__ and __non-realtime__.
-See [access backend mongodb](https://github.com/rain1017/memdb/wiki/API-Reference#access-backend-mongodb).
+> You can query directly from backend mongodb
+See [connectBackend](https://github.com/rain1017/memdb/wiki/API-Reference#memdbconnectbackendbackend---mongodb).
 
 * __Data maintenance, update a lot of data__
 
-> Memdb does not support complex cross-shard queries (like find all docs). However, you can directly update backend mongodb as long as all shards are shutdown. DO NOT modify backend mongodb while any shard is running.
+> Data maintenance should be __offline__. Memdb does not support complex cross-shard queries (like find all docs). However, you can directly update backend mongodb as long as all shards are shutdown. DO NOT modify backend mongodb while any shard is running.
 
 * __Update index on existing data__
 
