@@ -288,6 +288,23 @@ memdb> db.remove('player', 1) // remove doc
 1
 memdb> db.commit()
 true
+memdb> db.info()
+{
+    connId: '5e70898b-7349-4a05-8e0f-42fcad6a91e4', // connection id
+    ver: '0.4.0', // server version
+    uptime: 8.231, // start time in second
+    mem: { rss: 55701504, heapTotal: 35713792, heapUsed: 19789608 }, // nodejs memory usage
+    ops: [ 0, 0, 0 ], // operation per second in last 1, 5, 15 minutes
+    tps: [ 0, 0, 0 ], // transaction per second in last 1, 5, 15 minutes
+    lps: [ 0, 0, 0 ], // load(from backend) per second in last 1, 5, 15 minutes
+    ups: [ 0, 0, 0 ], // unload(to backend) per second in last 1, 5, 15 minutes
+    pps: [ 0, 0, 0 ], // persistent(to backend) per second in last 1, 5, 15 minutes
+    counter: { // performance counter
+        'find:player': [0, 0, 0], // 'method:collection' : [total time in ms, total count, average time in ms]
+    }
+}
+memdb> db.resetCounter() //reset performance counter
+
 memdb> ^D (to exit)
 ```
 
