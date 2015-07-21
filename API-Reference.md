@@ -12,6 +12,7 @@
     - [memdb.connect(opts) -> connection](#memdbconnectopts---connection)
     - [memdb.autoConnect(opts) -> autoConnection](#memdbautoconnectopts---autoconnection)
     - [memdb.goose -> mdbgoose (sync)](#memdbgoose---mdbgoose-sync)
+    - [memdb.connectBackend(backend) -> mongodb](#memdbconnectbackendbackend---mongodb)
 - [Connection](#connection)
     - [conn.collection(name) -> collection (sync)](#conncollectionname---collection-sync)
     - [conn.commit()](#conncommit)
@@ -50,6 +51,12 @@
     - [Types](#types)
   - [Queries](#queries)
   - [Access backend MongoDB](#access-backend-mongodb)
+- [Restrictions](#restrictions)
+    - [Memory Limit](#memory-limit)
+    - [Collection name](#collection-name)
+    - [field name](#field-name)
+    - [request length](#request-length)
+    - [document length](#document-length)
 
 <!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
@@ -396,6 +403,24 @@ Get [mdbgoose](#mdbgoose) instance
 var mdbgoose = memdb.goose;
 ```
 
+#### memdb.connectBackend(backend) -> mongodb
+Connect directly to backend mongodb, return mongodb's `db` instance.
+You can use full power of mongodb's query system, please note that the data returned from backend is NOT guaranteed to be up-to-date,
+please adjust `persistentDelay` option to decrease data delay.
+
+DO NOT write directly to backend mongodb, which can break data consistency.
+
+* `backend.url` - Mongodb connection string
+* Returns: Mongodb `db` instance
+
+Example
+```js
+var db = yield memdb.connectBackend({url : 'mongodb://localhost/test'});
+var doc = yield db.collection('test').findOneAsync();
+
+yield db.collection('test').removeAsync(); // Error! can not write
+```
+
 ## Connection
 [connection](Guide#connection) to memdb server
 ```js
@@ -656,13 +681,27 @@ Model.find(id, function(err, ret){
 Specify the target servers, you must call connect before start any transaction.
 Please refer to [memdb.autoConnect](#memdbautoconnectopts---autoconnection)
 
+* `opts.shards` - Specify all shards host and port
+```js
+{
+    shardId1 : {host : '127.0.0.1', port : 31017},
+    shardId2 : {host : '127.0.0.1', port : 31018},
+}
+```
+* `opts.backend` - The backend mongodb config (Optional)
+```js
+{ url : 'mongodb://localhost/test' }
+```
+
+Example
 ```js
 var shards = {
     s1 : {host : '127.0.0.1', port : 31017},
     s2 : {host : '127.0.0.1', port : 31018},
 };
+var backend = {url : 'mongodb://localhost/test'}
 
-yield mdbgoose.connectAsync({shards : shards});
+yield mdbgoose.connectAsync({shards : shards, backend : backend});
 ```
 
 #### mdbgoose.disconnect()
@@ -743,8 +782,6 @@ Model.find({age : {$gte : 30}}); //Error! not supported
 You can use mdbgoose to access backend MongoDB (instead of memdb), which is useful when you want complex and non-realtime queries. The data fetched directly from backend MongoDB is readonly, never write directly to backend MongoDB.
 
 The API you can use is below, original mongoose API is renamed with 'Mongo' suffix
-* mongoose.connect -> mongoose.connectMongo
-* mongoose.disconnect -> mongoose.disconnectMongo
 * Model.find -> Model.findMongo
 * Model.findOne -> Model.findOneMongo
 * Model.findById -> Model.findByIdMongo
