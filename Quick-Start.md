@@ -15,21 +15,21 @@
 sudo npm install -g memdb-server
 ```
 
-* Modify settings in `.memdb.js` on your need
+### Configure MemDB
 
-* Start memdb server
+Modify settings in `~/.memdb/memdb.conf.js` on your need. Please read comments carefully.
+
+### Start MemDB
+
+Use `memdbcluster` to control lifecycle of memdb server cluster
 ```
-memdbd --shard=[shardId] [--daemon]
-// Start more shards on your need
+memdbcluster [start | stop | status] [--conf=memdb.conf.js] [--shard=shardId]
 ```
-
-* To stop the server, just press ^C on console mode, or send signal kill on daemon mode
-
 
 ### Play with memdb shell
 
 ```js
-$ memdb -h 127.0.0.1 -p 31017 // specify the shard's host and port to connect
+$ memdb -s s1 [--conf=memdb.conf.js] // specify the shard's id to connect
 MemDB shell
 connected to 127.0.0.1:31017
 memdb> db.insert('player', {_id : 1, name : 'rain'}) // insert a doc to 'player' collection
@@ -55,19 +55,20 @@ memdb> ^D (to exit)
 
 ### Nodejs client using AutoConnection
 
-AutoConnection manages a pool of connections for each shard, execute transacion on specified shard, and auto commit on transaction complete or rollback on failure.
+AutoConnection manages a pool of connections for each shard, execute transaction on specified shard, and auto commit on transaction complete or rollback on failure.
 
 ```js
+// To run the sample:
 // npm install memdb-client
 // run with node >= 0.12 with --harmony option
-// first start memdb shards 's1' on localhost:31017, 's2' on localhost:31018.
+// We assume you have started shard 's1' on localhost:31017, 's2' on localhost:31018.
 
 var memdb = require('memdb-client');
-// just bluebird promise
-var P = memdb.Promise;
+var P = memdb.Promise; // just bluebird promise
 
 var main = P.coroutine(function*(){
-    // All database access should via this autoconn object, you can preserve autoconn object in a global module that can be accessed anywhere
+    // All database access should via this autoconn object, 
+    // you can preserve autoconn object in a global module that can be accessed anywhere
     var autoconn = yield memdb.autoConnect({
         shards : { // Specify all shards here
             s1 : {host : '127.0.0.1', port : 31017},
@@ -125,15 +126,15 @@ if (require.main === module) {
 }
 ```
 
-
 ### Nodejs client using MdbGoose
 
 Mdbgoose is the 'mongoose' for memdb
 
 ```js
+// To run the sample:
 // npm install memdb-client
 // run with node >= 0.12 with --harmony option
-// first start memdb shards 's1' on localhost:31017
+// We assume you have started shard 's1' on localhost:31017
 
 var memdb = require('memdb-client');
 var P = memdb.Promise;
@@ -179,12 +180,12 @@ var main = P.coroutine(function*(){
         console.log('%j', doc);
 
         // find player by areaId, return array of players
-        // index for areaId should be configured in memdb.json
+        // (index should be configured in .memdb.js)
         var docs = yield Player.findAsync({areaId : 1});
         console.log('%j', docs);
 
         // find player by deviceType and deviceId
-        // a compound index should be configured in memdb.json
+        // (index should be configured in .memdb.js)
         player = yield Player.findOneAsync({deviceType : 1, deviceId : 'id1'});
 
         // update player
@@ -201,3 +202,9 @@ if (require.main === module) {
     main().finally(process.exit);
 }
 ```
+
+### Basic rules of memdb
+
+* Data is not bind to specified shard, you can access any data from any shard.
+* All operations inside a single transaction must be executed on one single shard.
+* Access the same data from the same shard if possible, which will maximize performance.

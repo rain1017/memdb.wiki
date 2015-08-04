@@ -808,7 +808,7 @@ The API you can use is below, original mongoose API is renamed with 'Mongo' suff
 
 #### Memory Limit
 Node has memory limition of about 1.4GB
-Each shard has heap limit of 1GB, which can load about 500k documents (larger docs can speed more memory), documents will flush back to backend storage when memory exceed this limit (this will slow down performance), please adjust idleTimeout parameter to balance memory usage and performance.
+Each shard has heap limit of 1GB, which can load about 500k documents (larger docs can spend more memory), documents will flush back to backend storage when memory exceed this limit (this will slow down performance), please adjust idleTimeout parameter to balance memory usage and performance.
 
 #### Collection name
 Collection name can not contain with '$' or begin with 'system.'
