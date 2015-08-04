@@ -1,4 +1,4 @@
-### Distributed transactional in memory database
+The world first distributed ACID transaction 'MongoDB'
 
 ### [Why MemDB?](Why-MemDB)
 
