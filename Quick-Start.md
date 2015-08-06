@@ -132,8 +132,28 @@ Mdbgoose is the 'mongoose' for memdb
 
 ```js
 // To run the sample:
+//
+// Add the following index config in memdb.conf.js and restart memdbcluster
+// collections : {
+//     player : {
+//         indexes : [
+//             {
+//                 keys : ['areaId'],
+//                 valueIgnore : {
+//                     areaId : ['', -1],
+//                 },
+//             },
+//             {
+//                 keys : ['deviceType', 'deviceId'],
+//                 unique : true,
+//             },
+//         ]
+//     }
+// }
+//
 // npm install memdb-client
 // run with node >= 0.12 with --harmony option
+//
 // We assume you have started shard 's1' on localhost:31017
 
 var memdb = require('memdb-client');
