@@ -169,7 +169,7 @@ If any error accured, the entire transaction will be rolledback immediately.
 Memdb use simple hash based index which support basic querying, querying inside MemDB is full CUID transaction guarded:
 * Each query must be key-value pair, query require value comparing (sort, $gt) is not supported (Actually you can query backend mongoDB to do this). Compound index or unique index is supported.
 * The keys used in query must be configured as index, query not using index is treated as error. 
-* Index is defined in database config file [.memdb.js](API-Reference#memdbjs). The index can not be changed when any shard is running.
+* Index is defined in database config file [memdb.conf.js](API-Reference#memdbconfjs). The index can not be changed when any shard is running.
 * The doc count which has same index value is limited, so index on 'boolean' or 'enum' is discouraged and can cause performance issue.
 
 For more complicated querying, you can directly do querying and indexing in backend MongoDB, this can leverage the full power of MongoDB querying system, but with the following restrictions
