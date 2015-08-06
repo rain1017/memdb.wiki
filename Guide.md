@@ -166,14 +166,15 @@ If any error accured, the entire transaction will be rolledback immediately.
 
 ### Query and index
 
-Memdb use simple hash based index which support basic querying, since complex query in a transactional distributed system is much too complicate. 
-
-Memdb query and index has the following rules:
-* Each query must be key-value pair, query require value comparing (sort, $gt) is not supported. Compound index or unique index is supported.
+Memdb use simple hash based index which support basic querying, querying inside MemDB is full CUID transaction guarded:
+* Each query must be key-value pair, query require value comparing (sort, $gt) is not supported (Actually you can query backend mongoDB to do this). Compound index or unique index is supported.
 * The keys used in query must be configured as index, query not using index is treated as error. 
 * Index is defined in database config file [.memdb.js](API-Reference#memdbjs). The index can not be changed when any shard is running.
 * The doc count which has same index value is limited, so index on 'boolean' or 'enum' is discouraged and can cause performance issue.
 
+For more complicated querying, you can directly do querying and indexing in backend MongoDB, this can leverage the full power of MongoDB querying system, but with the following restrictions
+* Querying backend MongoDB is NOT transaction guarded, the data may not up to date. (To reduce data delay, reduce `persistentDelay` option value at the cost of performance)
+* DO NOT write directly to backend MongoDB unless all shards are offline.
 
 #### Index update
 To update index in a non-empty database, you should first shutdown all shards, and then run [memdbindex](API-Reference#memdbindex) to rebuild index.
