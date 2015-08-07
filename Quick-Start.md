@@ -24,7 +24,8 @@ Use `memdbcluster` to control lifecycle of memdb server cluster
 memdbcluster [start | stop | status] [--conf=memdb.conf.js] [--shard=shardId]
 ```
 
-### Play with memdb shell, see how ACID transaction works
+### Play with memdb shell
+Note how ACID transaction works
 ![memdbshell.gif](https://github.com/memdb/memdb/wiki/images/memdbshell.gif)
 
 ### Nodejs Client with AutoConnection
