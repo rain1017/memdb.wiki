@@ -111,8 +111,6 @@ var main = P.coroutine(function*(){
     }
 
     // Make transcation in another shard
-    // Since we just accessed this doc in s1, the doc will 'fly' from shard s1 to s2
-    // In real production you should avoid these kind of data 'fly' by routing transaction to proper shard
     yield autoconn.transaction(P.coroutine(function*(){
         yield Player.remove(doc._id);
     }), 's2');
