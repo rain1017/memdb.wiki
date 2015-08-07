@@ -2,7 +2,7 @@
 
 ### Install Dependencies
 
-* Install [Node.js >=v0.10](https://nodejs.org/download/)
+* Install [Node.js](https://nodejs.org/download/)
 
 * Install [Redis](http://redis.io/download)
 
@@ -53,22 +53,15 @@ true
 memdb> ^D (to exit)
 ```
 
-### Nodejs client using AutoConnection
-
-AutoConnection manages a pool of connections for each shard, execute transaction on specified shard, and auto commit on transaction complete or rollback on failure.
+### Nodejs Client with AutoConnection
 
 ```js
-// To run the sample:
-// npm install memdb-client
-// run with node >= 0.12 with --harmony option
-// We assume you have started shard 's1' on localhost:31017, 's2' on localhost:31018.
-
 var memdb = require('memdb-client');
-var P = memdb.Promise; // just bluebird promise
+// just bluebird promise
+var P = memdb.Promise;
 
 var main = P.coroutine(function*(){
-    // All database access should via this autoconn object, 
-    // you can preserve autoconn object in a global module that can be accessed anywhere
+    // All database access should via this autoconn object, you can preserve autoconn object in a global module that can be accessed anywhere
     var autoconn = yield memdb.autoConnect({
         shards : { // Specify all shards here
             s1 : {host : '127.0.0.1', port : 31017},
@@ -124,36 +117,22 @@ if (require.main === module) {
 }
 ```
 
-### Nodejs client using MdbGoose
+To run the sample above
+* Make sure you have started shard 's1' on localhost:31017, 's2' on localhost:31018.
+* Install npm dependencies
+```
+npm install memdb-client
+```
+* run with node >= 0.12 with --harmony option
+```
+node --harmony sample.js
+```
 
-Mdbgoose is the 'mongoose' for memdb
+### Mdbgoose
+
+Mdbgoose is a modified [Mongoose](http://mongoosejs.com) version that work for memdb
 
 ```js
-// To run the sample:
-//
-// Add the following index config in memdb.conf.js and restart memdbcluster
-// collections : {
-//     player : {
-//         indexes : [
-//             {
-//                 keys : ['areaId'],
-//                 valueIgnore : {
-//                     areaId : ['', -1],
-//                 },
-//             },
-//             {
-//                 keys : ['deviceType', 'deviceId'],
-//                 unique : true,
-//             },
-//         ]
-//     }
-// }
-//
-// npm install memdb-client
-// run with node >= 0.12 with --harmony option
-//
-// We assume you have started shard 's1' on localhost:31017
-
 var memdb = require('memdb-client');
 var P = memdb.Promise;
 var mdbgoose = memdb.goose;
@@ -175,6 +154,7 @@ var main = P.coroutine(function*(){
     yield mdbgoose.connectAsync({
         shards : { // specify all shards here
             s1 : {host : '127.0.0.1', port: 31017},
+            s2 : {host : '127.0.0.1', port: 31018},
         }
     });
 
@@ -194,16 +174,14 @@ var main = P.coroutine(function*(){
         yield player.saveAsync();
 
         // find player by id
-        var doc = yield Player.findAsync('p1');
+        var doc = yield Player.findByIdAsync('p1');
         console.log('%j', doc);
 
         // find player by areaId, return array of players
-        // (index should be configured in .memdb.js)
         var docs = yield Player.findAsync({areaId : 1});
         console.log('%j', docs);
 
         // find player by deviceType and deviceId
-        // (index should be configured in .memdb.js)
         player = yield Player.findOneAsync({deviceType : 1, deviceId : 'id1'});
 
         // update player
@@ -221,8 +199,35 @@ if (require.main === module) {
 }
 ```
 
-### Basic rules of memdb
-
-* Data is not bind to specified shard, you can access any data from any shard.
-* All operations inside a single transaction must be executed on one single shard.
-* Access the same data from the same shard if possible, which will maximize performance.
+To run the sample above:
+* Add the following index config in memdb.conf.js
+```
+collections : {
+    player : {
+        indexes : [
+            {
+                keys : ['areaId'],
+            },
+            {
+                keys : ['deviceType', 'deviceId'],
+                unique : true,
+            },
+        ]
+    }
+}
+```
+* Restart memdb cluster
+```
+memdbcluster stop
+memdbcluster drop // drop existing data if database is not empty
+memdbcluster start
+```
+* Make sure you have started shard 's1' on localhost:31017
+* Install npm dependencies
+```
+npm install memdb-client
+```
+* Run with node >= 0.12 with --harmony option
+```
+node --harmony sample.js
+```
