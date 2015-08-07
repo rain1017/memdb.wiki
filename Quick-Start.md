@@ -1,5 +1,3 @@
-## Quick Start
-
 ### Install Dependencies
 
 * Install [Node.js](https://nodejs.org/download/)
@@ -231,3 +229,9 @@ npm install memdb-client
 ```
 node --harmony sample.js
 ```
+
+### Tips
+
+* Data is not bind to specified shard, you can access any data from any shard.
+* All operations inside a single transaction must be executed on one single shard.
+* Access the same data from the same shard if possible, which will maximize performance.
