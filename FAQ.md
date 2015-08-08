@@ -20,21 +20,21 @@ See [connectBackend](https://github.com/memdb/memdb/wiki/API-Reference#memdbconn
 > Any query by autoconnection or mdbgoose must be guarded with transaction, see [autoconn.transaction](#autoconntransactionfunc---result). Make sure you make every query inside the transaction scope (before the main promise is resolved or rejected), this bug is usually caused by forgetting write 'yield' or 'return' before a promise.
 ```js
 // Oops! not in any transaction
-yield Model.find(id); 
+yield Model.findByIdAsync(id); 
 ```
 ```js
 mdbgoose.transaction(function(){
     // Oops! yield is missing
-    Model.find(id); 
+    Model.findByIdAsync(id); 
 }, 's1');
 ```
 ```js
 yield mdbgoose.transaction(function(){
     // This is correct
-    yield Model.find(id); 
+    yield Model.findByIdAsync(id); 
 }, 's1');
 ```
 
 * __Client for other programming language__
 
-> Memdb use simple socket.io protocol, currently only nodejs client is implemented, you're encouraged to write your own language's client!
+> Currently only nodejs client is implemented, you're encouraged to write your own language's client!
