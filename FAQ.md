@@ -5,7 +5,7 @@
 * __Do complex queries (like ordering)__
 
 > You can query directly from backend mongodb
-See [connectBackend](https://github.com/memdb/memdb/wiki/API-Reference#memdbconnectbackendbackend---mongodb).
+See [connectBackend](https://github.com/rain1017/memdb/wiki/API-Reference#memdbconnectbackendbackend---mongodb).
 
 * __Data maintenance, update a lot of data__
 

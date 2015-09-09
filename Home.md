@@ -8,6 +8,6 @@ The world first distributed ACID transaction 'MongoDB'
 
 ### [API Reference](API-Reference)
 
-### [Samples](/memdb/memdb/tree/master/sample)
+### [Samples](/rain1017/memdb/tree/master/sample)
 
 ### [FAQ](FAQ)

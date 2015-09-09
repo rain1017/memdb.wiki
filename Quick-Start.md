@@ -26,7 +26,7 @@ memdbcluster [start | stop | status] [--conf=memdb.conf.js] [--shard=shardId]
 
 ### Play with memdb shell
 Note how ACID transaction works
-![memdbshell.gif](https://github.com/memdb/memdb/wiki/images/memdbshell.gif)
+![memdbshell.gif](https://github.com/rain1017/memdb/wiki/images/memdbshell.gif)
 
 ### Nodejs Client with AutoConnection
 
