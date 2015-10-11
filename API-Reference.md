@@ -32,6 +32,7 @@
     - [coll.findReadOnly(queryOrId[, fields][, opts]) -> document(s)](#collfindreadonlyqueryorid-fields-opts---documents)
     - [coll.findOneReadOnly(queryOrId[, fields][, opts]) -> document](#collfindonereadonlyqueryorid-fields-opts---document)
     - [coll.findByIdReadOnly(id[, fields][, opts]) -> document](#collfindbyidreadonlyid-fields-opts---document)
+    - [coll.count(query) -> number](#collcountquery---number)
 - [mdbgoose](#mdbgoose)
   - [API Changes](#api-changes)
     - [Bluebird Promisified API](#bluebird-promisified-api)
@@ -45,6 +46,7 @@
     - [Model.findReadOnly](#modelfindreadonly)
     - [Model.findOneReadOnly](#modelfindonereadonly)
     - [Model.findByIdReadOnly](#modelfindbyidreadonly)
+    - [Model.count](#modelcount)
     - [The following API is removed](#the-following-api-is-removed)
   - [Schema](#schema)
     - [Indexes](#indexes)
@@ -669,6 +671,15 @@ Equals to (yield [coll.find](#collfindqueryorid-fields-opts---documents)(queryOr
 #### coll.findByIdReadOnly(id[, fields][, opts]) -> document
 Equals to [coll.find](#collfindqueryorid-fields-opts---documents)(id, fields, {readonly : true});
 
+#### coll.count(query) -> number
+Count documents based on query
+
+* query - The format of query equals to [coll.find](#collfindqueryorid-fields-opts---documents)
+
+Example:
+```js
+var count = yield coll.find({field : value});
+```
 
 ## mdbgoose
 The 'mongoose' for memdb.
@@ -759,6 +770,8 @@ Please refer to [coll.findOneReadOnly](#collfindonereadonlyqueryorid-fields-opts
 #### Model.findByIdReadOnly
 Please refer to [coll.findByIdReadOnly](#collfindbyidreadonlyid-fields-opts---document)
 
+#### Model.count
+Please refer to [coll.count](#collcountquery---number)
 
 #### The following API is removed
 * findByIdAndRemove
@@ -803,6 +816,7 @@ The API you can use is below, original mongoose API is renamed with 'Mongo' suff
 * Model.find -> Model.findMongo
 * Model.findOne -> Model.findOneMongo
 * Model.findById -> Model.findByIdMongo
+* Model.count -> Model.countMongo
 
 ## Restrictions
 
