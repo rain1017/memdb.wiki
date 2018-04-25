@@ -161,7 +161,7 @@ All changes (after last commit) is not visible to other connections until being 
 
 All changes (after last commit) will be discarded after rollback or closing a connection without commit.
 
-If any error accured, the entire transaction will be rolledback immediately.
+If any error occurred, the entire transaction will be rolled back immediately.
 
 
 ### Query and index
